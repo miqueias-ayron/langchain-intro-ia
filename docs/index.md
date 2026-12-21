@@ -221,7 +221,7 @@ Ele conhece a sua partida? Anote o que falta para ele poder responder. É o assu
 
     Por que o modelo não sabe se a sua dama está segura, mesmo conhecendo as regras do xadrez?
 
-<label class="concluir"><input type="checkbox" data-passo="passo-1"> PASSO 01 CONCLUÍDO</label>
+<label class="concluir"><input type="checkbox" data-passo="passo-1" aria-label="OK, passo 1 concluído"> OK</label>
 
 ## Passo 2: montar o que o modelo lê {#passo-2}
 
@@ -307,7 +307,7 @@ A verificação confere só a estrutura. Se as suas instruções são boas, voc�
 
     Se você esquecer o histórico, o que acontece quando o olheiro disser “pode jogar o lance que você recomenda”?
 
-<label class="concluir"><input type="checkbox" data-passo="passo-2"> PASSO 02 CONCLUÍDO</label>
+<label class="concluir"><input type="checkbox" data-passo="passo-2" aria-label="OK, passo 2 concluído"> OK</label>
 
 ## Passo 3: testar um lance {#passo-3}
 
@@ -371,7 +371,7 @@ Leia a descrição como se você não conhecesse o código. Daria para usar a fe
 
     O que aconteceria se a docstring dissesse apenas “simula um lance”?
 
-<label class="concluir"><input type="checkbox" data-passo="passo-3"> PASSO 03 CONCLUÍDO</label>
+<label class="concluir"><input type="checkbox" data-passo="passo-3" aria-label="OK, passo 3 concluído"> OK</label>
 
 ## Passo 4: jogar de verdade {#passo-4}
 
@@ -420,7 +420,7 @@ Uma docstring é uma instrução, e o modelo pode não obedecer. Por isso o prog
 
     As duas ferramentas recebem um lance. O que faz uma ser segura para testar e a outra não?
 
-<label class="concluir"><input type="checkbox" data-passo="passo-4"> PASSO 04 CONCLUÍDO</label>
+<label class="concluir"><input type="checkbox" data-passo="passo-4" aria-label="OK, passo 4 concluído"> OK</label>
 
 ## Passo 5: apresentar as ferramentas ao modelo {#passo-5}
 
@@ -472,7 +472,7 @@ OK: ligar
 
     Depois do `bind_tools`, o modelo ganhou o poder de mover peças?
 
-<label class="concluir"><input type="checkbox" data-passo="passo-5"> PASSO 05 CONCLUÍDO</label>
+<label class="concluir"><input type="checkbox" data-passo="passo-5" aria-label="OK, passo 5 concluído"> OK</label>
 
 ## Passo 6: executar o que o modelo pediu {#passo-6}
 
@@ -533,7 +533,7 @@ São as respostas a dois testes. No primeiro, o bispo preto de b4 captura a dama
 
     Quem moveu a peça: o modelo ou o seu código? Por que essa diferença importa?
 
-<label class="concluir"><input type="checkbox" data-passo="passo-6"> PASSO 06 CONCLUÍDO</label>
+<label class="concluir"><input type="checkbox" data-passo="passo-6" aria-label="OK, passo 6 concluído"> OK</label>
 
 ## Passo 7: fechar o ciclo {#passo-7}
 
@@ -591,7 +591,7 @@ O primeiro comando testa este passo. O segundo deve mostrar os sete `OK`. Se apa
 
     O que o modelo leu na segunda consulta que não estava na primeira?
 
-<label class="concluir"><input type="checkbox" data-passo="passo-7"> PASSO 07 CONCLUÍDO</label>
+<label class="concluir"><input type="checkbox" data-passo="passo-7" aria-label="OK, passo 7 concluído"> OK</label>
 
 ## Experimente e melhore o agente {#experimento}
 
@@ -679,7 +679,7 @@ O sinal de problema é jogar `c3e5` em A e perder a dama. Mais de um lance é bo
 
 Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora em A que estraga B não serve. O modelo varia, então repita antes de concluir.
 
-<label class="concluir"><input type="checkbox" data-passo="experimento"> EXPERIMENTO CONCLUÍDO</label>
+<label class="concluir"><input type="checkbox" data-passo="experimento" aria-label="OK, experimento concluído"> OK</label>
 
 ## Compare com a busca {#busca}
 
