@@ -1,7 +1,7 @@
 [project]
 name = "langchain-intro-ia"
 version = "0.1.0"
-description = "Oficina de xadrez em duplas: agentes ReAct com LangChain e busca com MinMax"
+description = "Atividade individual de xadrez: agente ReAct com LangChain comparado ao MinMax"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

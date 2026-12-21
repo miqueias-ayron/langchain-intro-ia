@@ -1,4 +1,4 @@
-"""Complete os três TODOs. Comece por oficina/roteiro.md."""
+"""Exercício da versão anterior, em janela. A atividade atual está em oficina/roteiro.md e usa prototipo_aluno.py."""
 from langchain.tools import tool
 
 
@@ -19,5 +19,5 @@ def criar_ferramentas(simular, jogar):
 def executar_ciclo(etapa, contexto, ferramenta, decidir):
     # TODO 3: implemente as etapas "simular", "discutir" e "jogar".
     # Discuta com decidir(observacao, criterio) e use .invoke() nas outras duas etapas.
-    # As chaves de contexto e o retorno de cada etapa estão no roteiro.
+    # As entradas são contexto["hipotese"], contexto["observacao"] e contexto["lance_autorizado"].
     raise NotImplementedError("TODO 3: complete o ciclo da rodada em agente_aluno.py.")

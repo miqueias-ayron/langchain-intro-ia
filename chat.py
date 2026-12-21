@@ -243,7 +243,7 @@ def verificar_ciclo(implementacao):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Oficina de xadrez em duplas")
+    parser = argparse.ArgumentParser(description="Xadrez em janela com um agente local (versão anterior da atividade)")
     parser.add_argument("--modo", choices=IMPLEMENTACOES, default="referencia")
     parser.add_argument("--posicao", choices=CENARIOS, default="classico")
     parser.add_argument("--verificar", choices=("simular", "jogar", "ciclo"),
