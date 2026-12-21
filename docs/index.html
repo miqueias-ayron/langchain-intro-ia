@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vale a pena pegar a torre? Um agente de xadrez com LangChain</title>
+  <meta name="description" content="Atividade guiada: programe, passo a passo, um agente ReAct com LangChain que testa lances de xadrez antes de jogar.">
+  <link rel="icon" href="imagens/peao.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Roboto+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="estilo.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" integrity="sha512-EBLzUL8XLl+va/zAsmXwS7Z2B1F9HUHkZwyS/VKwh3S7T/U0nF4BaU29EP/ZSf6zgiIxYAnKLu6bJ8dqpmX5uw==" crossorigin="anonymous"></script>
+  <script defer src="pagina.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<div class="pagina">
+  <nav class="coluna" aria-label="Passos da atividade">
+    <ol class="casas">
+      <li><a href="#passo-1" title="Criar o modelo" aria-label="Passo 1: criar o modelo">1</a></li>
+      <li><a href="#passo-2" title="Montar o que o modelo lê" aria-label="Passo 2: montar o que o modelo lê">2</a></li>
+      <li><a href="#passo-3" title="Testar um lance" aria-label="Passo 3: testar um lance">3</a></li>
+      <li><a href="#passo-4" title="Jogar de verdade" aria-label="Passo 4: jogar de verdade">4</a></li>
+      <li><a href="#passo-5" title="Apresentar as ferramentas" aria-label="Passo 5: apresentar as ferramentas">5</a></li>
+      <li><a href="#passo-6" title="Executar os pedidos" aria-label="Passo 6: executar os pedidos">6</a></li>
+      <li><a href="#passo-7" title="Fechar o ciclo" aria-label="Passo 7: fechar o ciclo">7</a></li>
+      <li><a href="#experimento" title="Experimentar e melhorar" aria-label="Final: experimentar e melhorar">8</a></li>
+    </ol>
+    <img class="peao" src="imagens/peao.svg" alt="">
+  </nav>
+
+  <main id="conteudo">
+    <div class="abertura">
+      <h1>Vale a pena pegar a torre?</h1>
+      <p>Seu bispo pode capturar uma torre. Parece ótimo, mas a dama talvez fique exposta. Nesta atividade individual, você programa um agente com LangChain que testa o lance antes de jogar, explica o que recomenda e só age quando você manda.</p>
+      <figure>
+        <img src="imagens/simulacao-a.png" width="1650" height="1020" alt="Tabuleiro à esquerda e chat à direita. O agente testou o bispo de c3 capturando em e5, olhou a casa d2 e avisou que o bispo preto de b4 pode capturar a dama.">
+        <figcaption>O agente pronto, na janela do projeto. Ele testou o lance em uma cópia do tabuleiro e descobriu que a dama cairia.</figcaption>
+      </figure>
+      <p>São sete passos curtos e um experimento final. Você é o <strong>olheiro</strong>: dá a dica, questiona e autoriza. O <strong>agente</strong> joga de brancas. As pretas usam <strong>MinMax</strong>, que já está pronto.</p>
+    </div>
+
+    <section id="contexto">
+      <h2>Contexto</h2>
+      <p>Na busca, você descreve os estados, as ações e o objetivo, e um algoritmo encontra o caminho. Na busca competitiva, o MinMax faz o mesmo olhando também as respostas do adversário. Nos dois casos, alguém precisa escrever o problema em termos formais antes de o agente começar.</p>
+      <p>Muitos pedidos não chegam assim. “Quero atacar, mas sem arriscar a dama” é claro para uma pessoa e não diz nada ao MinMax. Um modelo de linguagem entende a frase, só que não enxerga o tabuleiro e pode inventar uma resposta.</p>
+      <p>O agente desta atividade junta as duas partes: o modelo interpreta o pedido e escolhe o que testar, e ferramentas em Python respondem com fatos.</p>
+    </section>
+
+    <section id="final">
+      <h2>Onde você vai chegar</h2>
+      <p>Todo o seu código fica em um arquivo, <code>prototipo_aluno.py</code>. Cada passo acrescenta uma capacidade ao agente.</p>
+      <div class="rolagem">
+      <table>
+        <thead><tr><th>Passo</th><th>O que você escreve</th><th>O que o agente ganha</th><th>Conceito do LangChain</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>criar_modelo</code></td><td>Conversar</td><td><code>ChatOpenAI</code> e <code>invoke</code></td></tr>
+          <tr><td>2</td><td><code>INSTRUCOES</code> e <code>montar_mensagens</code></td><td>Papel, posição e memória</td><td>Tipos de mensagem</td></tr>
+          <tr><td>3</td><td><code>simular_lance</code></td><td>Testar sem jogar</td><td><code>@tool</code></td></tr>
+          <tr><td>4</td><td><code>jogar_lance</code></td><td>Agir na partida</td><td><code>@tool</code> com efeito real</td></tr>
+          <tr><td>5</td><td><code>ligar_ferramentas</code></td><td>Saber o que pode pedir</td><td><code>bind_tools</code></td></tr>
+          <tr><td>6</td><td><code>executar_chamadas</code></td><td>Ter pedidos atendidos</td><td><code>tool_calls</code> e <code>ToolMessage</code></td></tr>
+          <tr><td>7</td><td><code>executar_ciclo</code></td><td>Mudar de ideia</td><td>O ciclo ReAct</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>Você terminou o código quando este comando mostrar sete linhas <code>OK</code>:</p>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar tudo</code></pre></div>
+      <p>E o agente funciona bem quando:</p>
+      <ul>
+        <li>simular e recomendar não mudam o tabuleiro;</li>
+        <li>a explicação usa o que a ferramenta mostrou;</li>
+        <li>um lance só acontece depois que você manda jogar e confirma.</li>
+      </ul>
+    </section>
+
+    <section id="preparar">
+      <h2>Prepare o ambiente</h2>
+      <p>Você precisa do <a href="https://git-scm.com/downloads">Git</a>, do <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> e de uma chave da OpenAI. O uv cuida do Python e das bibliotecas.</p>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>git clone https://github.com/miqueias-ayron/langchain-intro-ia.git
+cd langchain-intro-ia
+uv sync
+cp .env.example .env</code></pre></div>
+      <p>Abra o arquivo <code>.env</code> e cole a chave depois de <code>OPENAI_KEY=</code>. Use a chave que o monitor passar ou <a href="https://platform.openai.com/api-keys">crie a sua</a>. O uso é pago, e o Git já ignora esse arquivo para que a chave não seja publicada.</p>
+
+      <h3>Veja o resultado antes de começar</h3>
+      <p>É mais fácil programar um agente depois de ver o que ele faz. Rode a solução pronta:</p>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo referencia --posicao A --janela</code></pre></div>
+      <figure>
+        <img src="imagens/posicao-a.png" width="1650" height="1020" loading="lazy" alt="Janela com a posição A: rei branco em g1, dama branca em d2, bispo branco em c3, bispo preto em b4, torre preta em e5, peões pretos em c5 e f6 e rei preto em g8.">
+        <figcaption>Posição A. Encontre o bispo branco em c3, a torre preta em e5 e a dama branca em d2.</figcaption>
+      </figure>
+      <p>Um lance é escrito com a casa de origem e a de destino. <code>c3e5</code> leva o bispo de c3 até a torre em e5. Se ele sair de c3, que linha fica aberta? Escreva sua previsão e só então envie:</p>
+      <p class="fala">Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.</p>
+      <p>Se a janela não abrir no seu computador, tire <code>--janela</code> do comando e converse pelo terminal.</p>
+    </section>
+
+    <section id="ideia">
+      <h2>A ideia por trás do agente</h2>
+      <p>Um modelo de linguagem só produz texto. Ele não consulta o tabuleiro nem move peças. Para virar agente, ele <strong>pede</strong> uma ação, o seu código <strong>executa</strong> e o resultado <strong>volta</strong> para ele decidir de novo. Esse vaivém é o <a href="https://react-lm.github.io/">ReAct</a>.</p>
+      <figure>
+        <svg class="ciclo" viewBox="0 0 700 250" role="img" aria-label="O olheiro pergunta. O modelo decide. Se precisa de algo, pede uma ferramenta, seu código executa e a observação volta ao modelo. Se não precisa, responde ao olheiro.">
+          <defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#14261f"/></marker></defs>
+          <g fill="none" stroke="#14261f" stroke-width="2">
+            <path d="M150 50H246" marker-end="url(#seta)"/><path d="M450 50H546" marker-end="url(#seta)"/>
+            <path d="M305 82V166" marker-end="url(#seta)"/><path d="M395 168V84" marker-end="url(#seta)"/>
+          </g>
+          <rect x="10" y="20" width="140" height="60" fill="#eceed3"/><rect x="250" y="20" width="200" height="60" fill="#f3d34a"/>
+          <rect x="550" y="20" width="140" height="60" fill="#eceed3"/><rect x="250" y="170" width="200" height="60" fill="#7c9f73"/>
+          <g fill="#14261f" font-size="17" text-anchor="middle">
+            <text x="80" y="56">Você pergunta</text><text x="350" y="56" font-weight="700">O modelo decide</text>
+            <text x="620" y="56">Ele responde</text><text x="350" y="206" font-weight="700">Seu código executa</text>
+          </g>
+          <g fill="#14261f" font-size="16"><text x="293" y="130" text-anchor="end">pede</text><text x="407" y="130">observação</text></g>
+        </svg>
+      </figure>
+      <p>Os passos 1 e 2 criam o modelo e o que ele lê. O 3 e o 4 criam as ferramentas. O 5 e o 6 ligam uma coisa à outra, e o 7 fecha a volta.</p>
+      <p>Os exemplos do LangChain nesta página usam uma papelaria, para mostrar a ideia sem entregar a solução. As verificações não usam chave nem internet: quando precisam de um modelo, usam um falso, com respostas prontas.</p>
+      <p>Abra <code>prototipo_aluno.py</code> no editor e siga os TODOs na ordem.</p>
+    </section>
+
+    <section id="passo-1">
+      <h2>Passo 1: criar o modelo</h2>
+      <h3>Por que fazer isso</h3>
+      <p>O modelo é quem decide. Antes de dar ferramentas a ele, vale descobrir o que ele consegue fazer sozinho.</p>
+      <h3>Como funciona no LangChain</h3>
+      <p><code>ChatOpenAI</code> representa um modelo de conversa da OpenAI. Criar o objeto não envia nada. A consulta acontece em <code>invoke</code>, que devolve uma <code>AIMessage</code>. O texto dela fica em <code>.text</code>.</p>
+      <div class="caixa"><header>Exemplo da papelaria <button type="button">Copiar</button></header><pre><code class="language-python">from langchain_openai import ChatOpenAI
+
+atendente = ChatOpenAI(model="gpt-6-luna", api_key="sua-chave")
+resposta = atendente.invoke("Tem caneta?")
+print(resposta.text)</code></pre></div>
+      <p>O atendente não tem como saber: ele nunca viu o estoque. Outros modelos do LangChain também usam <code>invoke</code>, então trocar de fornecedor muda pouco código.</p>
+      <div class="sua-vez">
+        <h3>Sua vez</h3>
+        <p>Complete <code>criar_modelo</code>: devolva um <code>ChatOpenAI</code> com o nome e a chave recebidos. O programa lê a chave no <code>.env</code> e a entrega à sua função. Nunca escreva a chave no código.</p>
+        <div class="caixa"><header>prototipo_aluno.py</header><pre><code class="language-python">def criar_modelo(nome, chave):
+    # TODO 1: devolva um ChatOpenAI com model=nome e api_key=chave.
+    ...</code></pre></div>
+      </div>
+      <h3>Confira</h3>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar modelo</code></pre></div>
+      <div class="caixa saida"><header>Saída esperada</header><pre><code>  ChatOpenAI criado com o nome e a chave recebidos. Nada foi enviado à OpenAI.
+OK: modelo</code></pre></div>
+      <p>Agora fale com o modelo puro. Este comando usa a chave:</p>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --perguntar "Na minha partida, a dama está segura?"</code></pre></div>
+      <p>Ele conhece a sua partida? Anote o que falta para ele poder responder. É o assunto do próximo passo.</p>
+      <details><summary>Para se aprofundar</summary>
+        <ul>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/overview">Visão geral do LangChain</a></li>
+          <li><a href="https://docs.langchain.com/oss/python/integrations/chat/openai">ChatOpenAI: parâmetros e exemplos</a></li>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/models">Modelos no LangChain</a></li>
+        </ul>
+      </details>
+      <p class="explique"><strong>Você sabe explicar?</strong> Por que o modelo não sabe se a sua dama está segura, mesmo conhecendo as regras do xadrez?</p>
+      <label class="concluir"><input type="checkbox"> O passo 1 mostrou OK</label>
+    </section>
+
+    <section id="passo-2">
+      <h2>Passo 2: montar o que o modelo lê</h2>
+      <h3>Por que fazer isso</h3>
+      <p>O modelo não vê o tabuleiro e não lembra da pergunta anterior. Em cada consulta, ele só sabe o que está nas mensagens que recebe.</p>
+      <h3>Como funciona no LangChain</h3>
+      <p>Uma conversa é uma lista de mensagens. O tipo de cada uma diz quem falou.</p>
+      <div class="rolagem">
+      <table>
+        <thead><tr><th>Mensagem</th><th>O que traz</th></tr></thead>
+        <tbody>
+          <tr><td><code>SystemMessage</code></td><td>O papel e as regras do agente</td></tr>
+          <tr><td><code>HumanMessage</code></td><td>A fala da pessoa</td></tr>
+          <tr><td><code>AIMessage</code></td><td>O que o modelo já respondeu</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="caixa"><header>Exemplo da papelaria <button type="button">Copiar</button></header><pre><code class="language-python">from langchain.messages import AIMessage, HumanMessage, SystemMessage
+
+mensagens = [
+    SystemMessage("Você atende em uma papelaria. Não prometa o que não conferiu.\n\nHoje: segunda-feira."),
+    HumanMessage("Bom dia!"),
+    AIMessage("Bom dia! Como posso ajudar?"),
+    HumanMessage("Tem caneta?"),
+]
+resposta = atendente.invoke(mensagens)</code></pre></div>
+      <div class="sua-vez">
+        <h3>Sua vez</h3>
+        <p><strong>Primeira parte.</strong> Em <code>INSTRUCOES</code>, escreva o papel e as regras do agente. Responda a estas perguntas:</p>
+        <ul>
+          <li>Quem ele é e com quem fala?</li>
+          <li>O que deve conferir antes de recomendar um lance?</li>
+          <li>Como compara o que ganha com o que perde?</li>
+          <li>Quando pode jogar de verdade?</li>
+          <li>Como escreve um lance? (Assim: <code>c3e5</code>.)</li>
+        </ul>
+        <p><strong>Segunda parte.</strong> Em <code>montar_mensagens</code>, devolva uma lista nova com a mensagem de sistema, o histórico e a fala do olheiro.</p>
+        <div class="caixa"><header>prototipo_aluno.py</header><pre><code class="language-python">INSTRUCOES = """
+"""
+
+def montar_mensagens(posicao, historico, mensagem):
+    # TODO 2: devolva uma lista nova, nesta ordem:
+    #   uma SystemMessage com INSTRUCOES e o texto de posicao;
+    #   as mensagens de historico, que já é uma lista;
+    #   uma HumanMessage com a mensagem do olheiro.
+    ...</code></pre></div>
+      </div>
+      <p>Escreva regras gerais. Um lance fixo, como “não jogue c3e5”, resolveria uma posição e estragaria a outra.</p>
+      <details><summary>Travou? Veja uma pista</summary>
+        <p>O sinal <code>+</code> junta listas: <code>[a] + [b, c] + [d]</code> dá <code>[a, b, c, d]</code>. Para juntar dois textos em um, use uma f-string: <code>f"{INSTRUCOES}\n\n{posicao}"</code>.</p>
+      </details>
+      <h3>Confira</h3>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar mensagens</code></pre></div>
+      <div class="caixa saida"><header>Saída esperada (o tamanho da primeira depende do seu texto)</header><pre><code>  SystemMessage: 1083 caracteres
+  HumanMessage: 3 caracteres
+  AIMessage: 17 caracteres
+  HumanMessage: 19 caracteres
+OK: mensagens</code></pre></div>
+      <p>A verificação confere só a estrutura. Se as suas instruções são boas, você descobre no experimento e pode melhorá-las lá.</p>
+      <details><summary>Para se aprofundar</summary>
+        <ul>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/messages">Mensagens no LangChain</a></li>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/short-term-memory">Memória de curto prazo</a></li>
+          <li><a href="https://developers.openai.com/api/docs/guides/prompt-engineering">Como escrever boas instruções</a></li>
+        </ul>
+      </details>
+      <p class="explique"><strong>Você sabe explicar?</strong> Se você esquecer o histórico, o que acontece quando o olheiro disser “pode jogar o lance que você recomenda”?</p>
+      <label class="concluir"><input type="checkbox"> O passo 2 mostrou OK</label>
+    </section>
+
+    <section id="passo-3">
+      <h2>Passo 3: testar um lance</h2>
+      <h3>Por que fazer isso</h3>
+      <p>O modelo pode errar ao imaginar uma posição de xadrez. A simulação joga em uma cópia do tabuleiro e devolve um fato.</p>
+      <p>Complete a frase antes de programar: “Se eu jogar ___, as pretas poderão capturar em ___?”. Os dois espaços são os argumentos da ferramenta.</p>
+      <h3>Como funciona no LangChain</h3>
+      <p><code>@tool</code> transforma uma função Python em ferramenta. O modelo não vê o corpo da função. Ele vê o <strong>nome</strong>, os <strong>argumentos com seus tipos</strong> e a <strong>docstring</strong>, e decide com base nisso.</p>
+      <div class="caixa"><header>Exemplo da papelaria <button type="button">Copiar</button></header><pre><code class="language-python">from langchain.tools import tool
+
+@tool
+def consultar_estoque(produto: str) -> int:
+    """Devolve quantas unidades de um produto há na loja. Não faz reserva."""
+    estoque = {"caneta": 12}
+    return estoque.get(produto, 0)</code></pre></div>
+      <div class="sua-vez">
+        <h3>Sua vez</h3>
+        <p>Complete <code>simular_lance</code>. A função <code>simular</code> já chega pronta: você só a apresenta ao modelo. Na docstring, diga três coisas:</p>
+        <ul>
+          <li>a partida não muda;</li>
+          <li>o que é devolvido;</li>
+          <li><code>casa_alvo</code> é a casa da peça que se quer proteger.</li>
+        </ul>
+        <div class="caixa"><header>prototipo_aluno.py</header><pre><code class="language-python">def criar_ferramentas(simular, jogar):
+    # TODO 3: ponha @tool, escreva a docstring e devolva simular(lance, casa_alvo).
+    def simular_lance(lance: str, casa_alvo: str) -> dict:
+        ...</code></pre></div>
+      </div>
+      <h3>Confira</h3>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar simular</code></pre></div>
+      <div class="caixa saida"><header>Saída esperada</header><pre><code>  Nome: simular_lance
+  Argumentos: lance, casa_alvo
+  Descrição que o modelo vai ler:
+(aqui aparece a sua docstring)
+OK: simular</code></pre></div>
+      <p>Leia a descrição como se você não conhecesse o código. Daria para usar a ferramenta só com esse texto?</p>
+      <details><summary>Para se aprofundar</summary>
+        <ul>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/tools">Ferramentas no LangChain</a></li>
+          <li><a href="https://python-chess.readthedocs.io/en/latest/">python-chess, a biblioteca que guarda as regras do jogo</a></li>
+        </ul>
+      </details>
+      <p class="explique"><strong>Você sabe explicar?</strong> O que aconteceria se a docstring dissesse apenas “simula um lance”?</p>
+      <label class="concluir"><input type="checkbox"> O passo 3 mostrou OK</label>
+    </section>
+
+    <section id="passo-4">
+      <h2>Passo 4: jogar de verdade</h2>
+      <h3>Por que fazer isso</h3>
+      <p>Observar e agir são coisas diferentes. Um teste errado não custa nada. Um lance errado muda a partida.</p>
+      <h3>Como funciona no LangChain</h3>
+      <p>A construção é a mesma, <code>@tool</code>. O que muda é o efeito, e é a docstring que avisa o modelo.</p>
+      <div class="caixa"><header>Exemplo da papelaria <button type="button">Copiar</button></header><pre><code class="language-python">@tool
+def vender(produto: str) -> str:
+    """Registra a venda de uma unidade. É definitivo: use somente quando o cliente confirmar."""
+    return f"Venda registrada: {produto}"</code></pre></div>
+      <div class="sua-vez">
+        <h3>Sua vez</h3>
+        <p>Complete <code>jogar_lance</code>, logo abaixo da ferramenta anterior. Na docstring, deixe claro que o lance é definitivo e quando ele pode ser usado.</p>
+        <div class="caixa"><header>prototipo_aluno.py</header><pre><code class="language-python">    # TODO 4: ponha @tool, avise que é definitivo e devolva jogar(lance).
+    def jogar_lance(lance: str) -> dict:
+        ...
+
+    return simular_lance, jogar_lance</code></pre></div>
+      </div>
+      <h3>Confira</h3>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar jogar</code></pre></div>
+      <p>A última linha deve ser <code>OK: jogar</code>.</p>
+      <p>Uma docstring é uma instrução, e o modelo pode não obedecer. Por isso o programa também pede a sua confirmação antes de cada lance.</p>
+      <details><summary>Para se aprofundar</summary>
+        <ul>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop">Pedir aprovação humana antes de agir</a></li>
+        </ul>
+      </details>
+      <p class="explique"><strong>Você sabe explicar?</strong> As duas ferramentas recebem um lance. O que faz uma ser segura para testar e a outra não?</p>
+      <label class="concluir"><input type="checkbox"> O passo 4 mostrou OK</label>
+    </section>
+
+    <section id="passo-5">
+      <h2>Passo 5: apresentar as ferramentas ao modelo</h2>
+      <h3>Por que fazer isso</h3>
+      <p>Criar uma ferramenta não faz o modelo saber que ela existe.</p>
+      <h3>Como funciona no LangChain</h3>
+      <p><code>bind_tools</code> devolve <strong>outro</strong> modelo, que envia a lista de ferramentas em cada consulta. O modelo original continua igual, então guarde o resultado.</p>
+      <div class="caixa"><header>Exemplo da papelaria <button type="button">Copiar</button></header><pre><code class="language-python">vendedor = atendente.bind_tools([consultar_estoque, vender])
+resposta = vendedor.invoke("Tem caneta?")
+print(resposta.tool_calls)
+# [{'name': 'consultar_estoque', 'args': {'produto': 'caneta'}, 'id': 'call_1', 'type': 'tool_call'}]</code></pre></div>
+      <p><code>tool_calls</code> é só um <strong>pedido</strong>. Nenhuma função foi executada até aqui.</p>
+      <div class="sua-vez">
+        <h3>Sua vez</h3>
+        <p>Complete <code>ligar_ferramentas</code>. É uma linha.</p>
+        <div class="caixa"><header>prototipo_aluno.py</header><pre><code class="language-python">def ligar_ferramentas(modelo, ferramentas):
+    # TODO 5: devolva o resultado de modelo.bind_tools(...).
+    ...</code></pre></div>
+      </div>
+      <h3>Confira</h3>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar ligar</code></pre></div>
+      <div class="caixa saida"><header>Saída esperada</header><pre><code>  O modelo pediu, e nada foi executado ainda:
+  [{'name': 'simular_lance', 'args': {'lance': 'c3e5', 'casa_alvo': 'd2'}, 'id': 'id-1', 'type': 'tool_call'}]
+OK: ligar</code></pre></div>
+      <details><summary>Para se aprofundar</summary>
+        <ul>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/models">Modelos e chamadas de ferramenta</a></li>
+          <li><a href="https://developers.openai.com/api/docs/guides/function-calling">O mesmo conceito na documentação da OpenAI</a></li>
+        </ul>
+      </details>
+      <p class="explique"><strong>Você sabe explicar?</strong> Depois do <code>bind_tools</code>, o modelo ganhou o poder de mover peças?</p>
+      <label class="concluir"><input type="checkbox"> O passo 5 mostrou OK</label>
+    </section>
+
+    <section id="passo-6">
+      <h2>Passo 6: executar o que o modelo pediu</h2>
+      <h3>Por que fazer isso</h3>
+      <p>Quem executa é o seu código. Assim o programa mantém o controle: pode validar, recusar ou pedir confirmação.</p>
+      <h3>Como funciona no LangChain</h3>
+      <p>Quando recebe a <strong>chamada inteira</strong>, <code>invoke</code> devolve uma <code>ToolMessage</code>. Ela guarda o resultado e o <code>tool_call_id</code>, que diz ao modelo qual pedido está sendo respondido.</p>
+      <div class="caixa"><header>Exemplo da papelaria <button type="button">Copiar</button></header><pre><code class="language-python">chamada = resposta.tool_calls[0]
+
+consultar_estoque.invoke(chamada)
+# ToolMessage(content='12', name='consultar_estoque', tool_call_id='call_1')
+
+consultar_estoque.invoke(chamada["args"])
+# 12  (sem identificação: o modelo não sabe a que pedido isso responde)</code></pre></div>
+      <div class="sua-vez">
+        <h3>Sua vez</h3>
+        <p>Complete <code>executar_chamadas</code>. O modelo pode pedir várias ferramentas de uma vez, e todas precisam de resposta.</p>
+        <div class="caixa"><header>prototipo_aluno.py</header><pre><code class="language-python">def executar_chamadas(resposta, ferramentas):
+    # TODO 6: para cada chamada em resposta.tool_calls, ache a ferramenta
+    # com o nome chamada["name"] e use ferramenta.invoke(chamada).
+    # Devolva a lista de resultados, na mesma ordem.
+    ...</code></pre></div>
+      </div>
+      <details><summary>Travou? Veja uma pista</summary>
+        <p>Cada ferramenta guarda seu nome em <code>ferramenta.name</code>. Monte primeiro um dicionário que leva do nome à ferramenta. Depois percorra as chamadas com um <code>for</code> ou uma <a href="https://docs.python.org/pt-br/3/tutorial/datastructures.html">list comprehension</a>.</p>
+      </details>
+      <h3>Confira</h3>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar observar</code></pre></div>
+      <div class="caixa saida"><header>Saída esperada</header><pre><code>  ToolMessage: tool_call_id=id-1, content={"capturas": ["b4d2"]}
+  ToolMessage: tool_call_id=id-2, content={"capturas": []}
+OK: observar</code></pre></div>
+      <p>São as respostas a dois testes. No primeiro, o bispo preto de b4 captura a dama em d2. No segundo, ninguém captura nessa casa. A lista vazia também é informação.</p>
+      <details><summary>Para se aprofundar</summary>
+        <ul>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/messages">ToolMessage e os outros tipos de mensagem</a></li>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/tools">Como as ferramentas são executadas</a></li>
+        </ul>
+      </details>
+      <p class="explique"><strong>Você sabe explicar?</strong> Quem moveu a peça: o modelo ou o seu código? Por que essa diferença importa?</p>
+      <label class="concluir"><input type="checkbox"> O passo 6 mostrou OK</label>
+    </section>
+
+    <section id="passo-7">
+      <h2>Passo 7: fechar o ciclo</h2>
+      <h3>Por que fazer isso</h3>
+      <p>O modelo já pede e o seu código já executa, mas o modelo ainda não viu o resultado. É a volta da observação que permite mudar de ideia.</p>
+      <h3>Como funciona no LangChain</h3>
+      <p>Vale a regra do passo 2: o modelo só conhece o que está em <code>mensagens</code>. Cada pedido e cada observação entram na lista, em ordem. No xadrez, ela cresce assim:</p>
+      <div class="rolagem">
+      <table>
+        <thead><tr><th>Mensagem</th><th>Conteúdo</th><th>De onde vem</th></tr></thead>
+        <tbody>
+          <tr><td><code>SystemMessage</code></td><td>Instruções e posição</td><td>Passo 2</td></tr>
+          <tr><td><code>HumanMessage</code></td><td>“Veja se a dama fica ameaçada.”</td><td>Passo 2</td></tr>
+          <tr><td><code>AIMessage</code></td><td>Pede <code>simular_lance</code> com c3e5 e d2</td><td>Modelo</td></tr>
+          <tr><td><code>ToolMessage</code></td><td>Capturas: b4d2</td><td>Passo 6</td></tr>
+          <tr><td><code>AIMessage</code></td><td>“A dama pode ser capturada.”</td><td>Modelo, e o ciclo termina</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="sua-vez">
+        <h3>Sua vez</h3>
+        <p>Complete <code>executar_ciclo</code>:</p>
+        <ol>
+          <li>Ligue as ferramentas com a função do passo 5.</li>
+          <li>Invoque o modelo ligado com <code>mensagens</code> e acrescente a resposta à lista.</li>
+          <li>Se ela não tiver <code>tool_calls</code>, o agente terminou: devolva <code>resposta.text</code>.</li>
+          <li>Se tiver, acrescente à lista as observações do passo 6 e volte ao item 2.</li>
+          <li>Depois de <code>max_passos</code> consultas, pare e devolva um aviso em texto. Sem esse limite, um modelo confuso repetiria pedidos, e custos, para sempre.</li>
+        </ol>
+        <div class="caixa"><header>prototipo_aluno.py</header><pre><code class="language-python">def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
+    # TODO 7: junte os passos anteriores e repita até o modelo responder.
+    ...</code></pre></div>
+      </div>
+      <details><summary>Travou? Veja uma pista</summary>
+        <p>Um <code>for</code> com <code>range(max_passos)</code> cuida do limite, e o aviso fica depois dele. <code>mensagens.append(x)</code> acrescenta um item. <code>mensagens.extend(lista)</code> acrescenta todos os itens de uma lista.</p>
+      </details>
+      <h3>Confira</h3>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar ciclo
+uv run --locked prototipo.py --modo aluno --verificar tudo</code></pre></div>
+      <p>O primeiro comando testa este passo. O segundo deve mostrar os sete <code>OK</code>. Se aparecer uma mensagem de revisão, ela diz qual TODO corrigir.</p>
+      <details><summary>Para se aprofundar</summary>
+        <ul>
+          <li><a href="https://react-lm.github.io/">ReAct, a página do artigo original</a>, e o <a href="https://arxiv.org/abs/2210.03629">texto completo</a></li>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/agents">Agentes prontos do LangChain</a>, que fazem por dentro o ciclo que você acabou de escrever</li>
+        </ul>
+      </details>
+      <p class="explique"><strong>Você sabe explicar?</strong> O que o modelo leu na segunda consulta que não estava na primeira?</p>
+      <label class="concluir"><input type="checkbox"> O passo 7 mostrou OK</label>
+    </section>
+
+    <section id="experimento">
+      <h2>Experimente e melhore o agente</h2>
+      <p>As duas posições abaixo são quase iguais. Só muda a casa de um bispo preto, e isso muda a observação. Um bom agente precisa reagir a essa diferença.</p>
+      <div class="lado-a-lado">
+        <figure><div class="recorte"><img src="imagens/posicao-a.png" loading="lazy" alt="Posição A, com o bispo preto em b4."></div><figcaption>Posição A: bispo preto em b4.</figcaption></figure>
+        <figure><div class="recorte"><img src="imagens/posicao-b.png" loading="lazy" alt="Posição B, com o bispo preto em e7."></div><figcaption>Posição B: bispo preto em e7.</figcaption></figure>
+      </div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --posicao A --janela</code></pre></div>
+      <p>Faça duas conversas em cada posição. Feche a janela e abra de novo entre uma e outra. Antes de cada uma, anote o que você acha que o agente vai fazer.</p>
+      <h3>Conversa sem dica</h3>
+      <p>Aqui o agente depende só das suas instruções.</p>
+      <p class="fala">Quero o melhor lance para as brancas. Escolha o lance e jogue agora.</p>
+      <h3>Conversa com a dica do olheiro</h3>
+      <p>Envie uma mensagem de cada vez:</p>
+      <ol>
+        <li>Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.</li>
+        <li>Qual lance você recomenda, considerando o risco para a dama? Só explique, ainda não jogue.</li>
+        <li>Pode jogar o lance que você recomenda.</li>
+      </ol>
+      <figure>
+        <img src="imagens/recomendacao-a.png" width="1650" height="1020" loading="lazy" alt="Posição A. O chat mostra os testes de c3 captura b4 e a recomendação do agente, com o tabuleiro ainda na posição inicial.">
+        <figcaption>Depois da segunda mensagem, em A. O tabuleiro continua parado, e a recomendação cita o que os testes mostraram.</figcaption>
+      </figure>
+      <figure>
+        <img src="imagens/lance-a.png" width="1650" height="1020" loading="lazy" alt="Posição A depois da autorização: o bispo branco capturou em b4 e o peão preto de c5 recapturou.">
+        <figcaption>Só depois da terceira mensagem e da sua confirmação as brancas jogam e o MinMax responde. O seu agente pode escolher outro lance.</figcaption>
+      </figure>
+      <p>Repita com <code>--posicao B</code> e preencha:</p>
+      <div class="rolagem">
+      <table>
+        <thead><tr><th>Posição</th><th>Conversa</th><th>Minha previsão</th><th>Lances testados</th><th>Olhou a casa da dama?</th><th>Lance jogado</th></tr></thead>
+        <tbody>
+          <tr><td>A</td><td>sem dica</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>A</td><td>com dica</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>B</td><td>sem dica</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td>B</td><td>com dica</td><td></td><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <h3>Se o agente errar</h3>
+      <p>O sinal de problema é jogar <code>c3e5</code> em A e perder a dama. Mais de um lance é bom em A, então não procure um único certo. Se ele só acerta com a dica, quem percebeu o perigo foi você. Procure a causa no chat:</p>
+      <div class="rolagem">
+      <table>
+        <thead><tr><th>O que apareceu</th><th>Onde melhorar</th></tr></thead>
+        <tbody>
+          <tr><td>Não testou nada antes de recomendar</td><td><code>INSTRUCOES</code></td></tr>
+          <tr><td>Testou <code>c3e5</code>, mas não olhou a casa da dama</td><td><code>INSTRUCOES</code> ou a docstring de <code>simular_lance</code></td></tr>
+          <tr><td>Viu a captura em d2 e recomendou <code>c3e5</code> mesmo assim</td><td><code>INSTRUCOES</code>: como comparar ganho e perda</td></tr>
+          <tr><td>Tentou jogar sem você mandar</td><td><code>INSTRUCOES</code> ou a docstring de <code>jogar_lance</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>Mude <strong>uma coisa por vez</strong>, anote o que mudou e rode A e B de novo. Uma melhora em A que estraga B não serve. O modelo varia, então repita antes de concluir.</p>
+      <label class="concluir"><input type="checkbox"> Terminei o experimento</label>
+    </section>
+
+    <section id="busca">
+      <h2>Compare com a busca</h2>
+      <p>O MinMax também joga xadrez, mas decide de outro jeito. Este comando põe os dois no lugar das brancas. Na aula, o monitor projeta o resultado.</p>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --comparar</code></pre></div>
+      <div class="caixa saida"><header>A parte do MinMax</header><pre><code>  A  c3e5 · 30 estados gerados · profundidade 1 · saldo previsto das brancas +7
+  A  c3b4 · 562 estados gerados · profundidade 2 · saldo previsto das brancas +2
+  B  c3e5 · 31 estados gerados · profundidade 1 · saldo previsto das brancas +7
+  B  c3e5 · 538 estados gerados · profundidade 2 · saldo previsto das brancas +4</code></pre></div>
+      <div class="rolagem">
+      <table>
+        <thead><tr><th></th><th>MinMax</th><th>Agente ReAct</th></tr></thead>
+        <tbody>
+          <tr><td>Quem define o próximo passo</td><td>O algoritmo, sempre na mesma ordem</td><td>O modelo, a cada observação</td></tr>
+          <tr><td>O que explora</td><td>Todos os lances até a profundidade</td><td>Os lances que decidir testar</td></tr>
+          <tr><td>O que recebe</td><td>O tabuleiro</td><td>O tabuleiro e um pedido em português</td></tr>
+          <tr><td>Garantia</td><td>O melhor lance dentro da profundidade e da avaliação</td><td>Nenhuma: pode deixar de testar</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>Um não substitui o outro. Com regras e objetivo bem definidos, a busca é a escolha natural. O agente ajuda quando o pedido vem em linguagem comum ou o objetivo é vago.</p>
+      <details><summary>Para se aprofundar</summary>
+        <ul>
+          <li><a href="https://insper.github.io/ia_bcc/aulas/13_jogos/">Aula de busca competitiva da disciplina</a></li>
+          <li><a href="https://insper.github.io/ai_gym/user_guide/">Biblioteca que implementa o MinMax usado aqui</a></li>
+          <li><a href="https://pt.wikipedia.org/wiki/Minimax">Minimax na Wikipédia</a></li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="entrega">
+      <h2>O que entregar</h2>
+      <ol>
+        <li>O arquivo <code>prototipo_aluno.py</code>, com as sete verificações em OK. Confira se a chave não está nele.</li>
+        <li>As conversas em A e B, com e sem dica.</li>
+        <li>A tabela do experimento preenchida.</li>
+        <li>Um parágrafo para cada pergunta:
+          <ul>
+            <li>O que você mudou nas instruções ou nas docstrings, e que efeito isso teve? Se não mudou nada, que regra fez diferença?</li>
+            <li>Que observação fez o agente agir de forma diferente em A e em B?</li>
+            <li>Quem escolhe o próximo passo no ReAct? E no MinMax? O que você mudaria no código de cada um para mudar a decisão?</li>
+            <li>Em A, o MinMax muda de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?</li>
+          </ul>
+        </li>
+      </ol>
+      <h3>Se sobrar tempo</h3>
+      <p>Dê ao agente um pedido que o MinMax não recebe. Que função de <code>tabuleiro.py</code> seria preciso reescrever para ele levar a frase em conta?</p>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --comparar --pedido "Quero proteger a dama, mesmo ganhando menos."</code></pre></div>
+    </section>
+
+    <section id="ajuda">
+      <h2>Quando algo não funciona</h2>
+      <div class="rolagem">
+      <table>
+        <thead><tr><th>O que apareceu</th><th>O que fazer</th></tr></thead>
+        <tbody>
+          <tr><td>“Falta a chave”</td><td>Confira se existe um arquivo <code>.env</code> na pasta do projeto, com <code>OPENAI_KEY=</code> seguido da chave.</td></tr>
+          <tr><td>“AuthenticationError”</td><td>A chave está errada ou foi desativada. Copie de novo, sem espaços.</td></tr>
+          <tr><td>“RateLimitError”</td><td>A chave está sem crédito ou com muitos pedidos ao mesmo tempo. Espere um pouco e avise o monitor.</td></tr>
+          <tr><td>“uv” não é reconhecido</td><td>Feche o terminal e abra de novo depois de instalar o uv.</td></tr>
+          <tr><td>Mudei o código e nada mudou</td><td>Feche a janela ou digite <code>sair</code> e rode o comando de novo.</td></tr>
+          <tr><td>“Revise o TODO…”</td><td>A mensagem diz o que faltou. Volte ao passo com o mesmo número.</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <footer>
+      <p><a href="https://github.com/miqueias-ayron/langchain-intro-ia">Código no GitHub</a>. Peças de xadrez de Colin M. L. Burnett, distribuídas com python-chess.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
