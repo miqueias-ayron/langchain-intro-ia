@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>xadrez</title>
+  <link rel="icon" href="pecas/tabuleiro.ico">
+  <link rel="stylesheet" href="visualizacao.css">
+  <script defer src="visualizacao.js"></script>
+</head>
+<body>
+  <main>
+    <div id="board" role="group" aria-label="Tabuleiro de xadrez"></div>
+    <section class="chat" aria-label="Chat com o agente ReAct">
+      <div id="messages" role="log" aria-label="Conversa" aria-live="polite" tabindex="0"></div>
+      <form>
+        <textarea rows="1" maxlength="3000" required aria-label="Orientação ao agente" placeholder="Oriente o agente…"></textarea>
+        <button type="submit" aria-label="Enviar orientação" title="Enviar (Enter)" disabled>
+          <span class="send-arrow" aria-hidden="true"></span>
+        </button>
+      </form>
+    </section>
+  </main>
+  <dialog id="promotion" aria-label="Escolha a peça da promoção"></dialog>
+</body>
+</html>
