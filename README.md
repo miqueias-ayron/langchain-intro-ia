@@ -41,14 +41,24 @@ Sem `--janela`, a conversa acontece no terminal. As mensagens e a posição são
 |---|---|
 | `prototipo_aluno.py` | O único arquivo que o aluno edita |
 | `prototipo.py` | Comandos do terminal |
-| `tabuleiro.py` | Regras, operações do agente e MinMax |
-| `conversa.py` | Chave, histórico e conversa no terminal |
-| `janela.py`, `index.html`, `visualizacao.*`, `pecas/` | Tabuleiro com chat |
-| `verificacoes.py` | Confere cada passo sem usar a OpenAI |
-| `comparacao.py` | MinMax e ReAct lado a lado |
-| `docs/` | Página da atividade |
+| `apoio/tabuleiro.py` | Regras, operações do agente e MinMax |
+| `apoio/conversa.py` | Chave, histórico e conversa no terminal |
+| `apoio/verificacoes.py` | Confere cada passo sem usar a OpenAI |
+| `apoio/comparacao.py` | MinMax e ReAct lado a lado |
+| `visualizacao/` | Tabuleiro com chat e imagens das peças |
+| `docs/` e `mkdocs.yml` | Página da atividade |
 
-Esses arquivos de código são iguais nos dois repositórios. Ao corrigir um deles aqui, copie a mudança para o repositório dos alunos.
+`prototipo.py`, `prototipo_aluno.py`, `apoio/` e `visualizacao/` são iguais nos dois repositórios. Ao corrigir um deles aqui, copie a mudança para o repositório dos alunos.
+
+## Alterar a página
+
+A página usa MkDocs com o tema Material, como o [site da disciplina](https://github.com/Insper/ia_bcc). O texto fica em `docs/index.md`. Para ver as mudanças enquanto escreve:
+
+```sh
+uv run --group pagina mkdocs serve
+```
+
+Cada push na `main` publica a página. Para levar a atividade ao site da disciplina, copie `docs/index.md` e `docs/imagens/` para uma pasta de aula e acrescente os arquivos de `docs/css/` e `docs/js/` ao `mkdocs.yml` de lá.
 
 ## Testar
 

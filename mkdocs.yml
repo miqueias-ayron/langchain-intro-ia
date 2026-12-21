@@ -1,0 +1,78 @@
+# Página da atividade, com o mesmo tema do site da disciplina:
+# https://github.com/Insper/ia_bcc
+site_name: Inteligência Artificial e Robótica
+site_url: https://miqueias-ayron.github.io/langchain-intro-ia/
+copyright: Atividade proposta por Miqueias Ayron
+
+theme:
+  name: material
+  language: pt-BR
+  features:
+    - content.code.copy
+
+extra:
+  homepage: https://insper.github.io/ia_bcc/
+
+extra_css:
+  - css/atividade.css
+extra_javascript:
+  - js/atividade.js
+
+plugins: []
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      toc_depth: 2
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+# O menu leva às páginas reais da disciplina. Só a atividade fica neste repositório.
+nav:
+  - "Home": https://insper.github.io/ia_bcc/
+  - "Ementa": https://insper.github.io/ia_bcc/ementa/
+  - "Plano de Aula": https://insper.github.io/ia_bcc/plano_de_aulas/
+  - "Critérios para Aprovação": https://insper.github.io/ia_bcc/avaliacao/
+  - "Aulas":
+    - "Introdução":
+      - "Introdução à Inteligência Artificial": https://insper.github.io/ia_bcc/aulas/01_introducao_ia/
+      - "Agentes Autônomos": https://insper.github.io/ia_bcc/aulas/02_agentes_autonomos/
+    - "Busca em espaço de estados":
+      - "Modelando problemas como um espaço de estados": https://insper.github.io/ia_bcc/aulas/03_modelagem/
+      - "Implementando um Aspirador de Pó": https://insper.github.io/ia_bcc/aulas/03_configuracao/
+      - "Alterando os algoritmos de busca": https://insper.github.io/ia_bcc/aulas/04_modelagem/
+      - "Continuação sobre algoritmos de busca": https://insper.github.io/ia_bcc/aulas/04_x_modelagem/
+      - "Algoritmo de custo uniforme": https://insper.github.io/ia_bcc/aulas/05_busca_com_custo/
+      - "Revisão sobre algoritmos de busca sistemáticos": https://insper.github.io/ia_bcc/aulas/07_revisao/
+    - "Busca com heurística":
+      - "Menor caminho entre duas cidades": https://insper.github.io/ia_bcc/aulas/08_heuristica/
+      - "Continuação: menor caminho entre duas cidades": https://insper.github.io/ia_bcc/aulas/08_heuristica_parte_2/
+      - "Heurística admissível": https://insper.github.io/ia_bcc/aulas/08_heuristica_parte_3/
+      - "Resultados da atividade de busca em mapas": https://insper.github.io/ia_bcc/aulas/08_results_map/
+    - "Programação por restrições":
+      - "Atividade proposta": https://insper.github.io/ia_bcc/aulas/12_csp/
+    - "Ambientes competitivos":
+      - "Jogos de tabuleiro e busca competitiva": https://insper.github.io/ia_bcc/aulas/13_jogos/
+      - "Agentes ReAct com LangChain": index.md
+    - "Revisão da prova":
+      - "Exercício de Revisão da Prova": https://insper.github.io/ia_bcc/aulas/16_revisao_prova/
+    - "Aprendizagem por reforço":
+      - "Algoritmo Q-Learning": https://insper.github.io/ia_bcc/aulas/15_rl/
+      - "Hiperparâmetros no Q-Learning": https://insper.github.io/ia_bcc/aulas/15_rl_parte2/
+      - "Análise dos gráficos de curva de aprendizado": https://insper.github.io/ia_bcc/aulas/15_rl_parte3/
+      - "Algoritmo SARSA: abordagem on-policy": https://insper.github.io/ia_bcc/aulas/15_rl_sarsa/
+      - "Ambientes não determinísticos": https://insper.github.io/ia_bcc/aulas/15_xnon_determ/
+  - "Projetos 2026.2":
+    - "Path planning em robótica": https://insper.github.io/ia_bcc/projetos/2026_02_robo/
+    - "Projeto 2: Conceitos básicos sobre reinforcement learning e ambientes não determinísticos": https://insper.github.io/ia_bcc/projetos/2026_02_final/
+  - "Referências":
+    - "Introdução à Inteligência Artificial": https://insper.github.io/ia_bcc/referencias/01_introducao/
+    - "Algoritmos de Busca": https://insper.github.io/ia_bcc/referencias/03_algoritmos_busca/
+    - "Constraint Satisfaction Problems": https://insper.github.io/ia_bcc/referencias/03_csp/
+    - "Busca Competitiva": https://insper.github.io/ia_bcc/referencias/04_busca_competitiva/
+    - "Aprendizagem por Reforço": https://insper.github.io/ia_bcc/referencias/06_rl/
+  - "Exercícios e avaliações antigas":
+    - "Exercícios adicionais a avaliações antigas": https://insper.github.io/ia_bcc/exercicios/
