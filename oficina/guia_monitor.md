@@ -1,34 +1,50 @@
 # Guia do monitor
 
-**Antes da aula.** Na máquina do laboratório, prepare Python 3.11 ou superior, uv, Ollama em execução e o modelo usado na referência. No Windows, a janela usa WebView2. Reserve o download inicial para antes da oficina. O nome padrão do modelo é `ollama.com/library/qwen2.5:1.5b`; `OLLAMA_MODEL` permite usar outro modelo local compatível com saída estruturada. Teste novamente A e B se mudar de modelo.
+A atividade é **individual**. O aluno é o olheiro e programa o agente das brancas em [prototipo_aluno.py](../prototipo_aluno.py), seguindo o [roteiro](roteiro.md). As pretas usam MinMax. A [solução](../referencia/prototipo_resolvido.py) tem as mesmas cinco funções.
+
+## Antes da aula
+
+Cada máquina precisa de Python 3.11 ou superior, uv e internet. Crie o `.env` a partir de `.env.example` e preencha `OPENAI_KEY`. Defina um limite de gasto para a chave usada na aula. `OPENAI_MODEL` troca o modelo; se mudar, repita A e B.
 
 ```sh
-ollama pull ollama.com/library/qwen2.5:1.5b
-uv run --locked chat.py --modo referencia --posicao A
+uv sync
+uv run --locked prototipo.py --verificar tudo
+uv run --locked prototipo.py --posicao A
 ```
 
-O atalho `Xadrez.vbs` abre o tabuleiro clássico com as 32 peças. Para demonstrar A ou B, use `--posicao A` ou `--posicao B`. Para trabalhar com a versão da dupla, use `--modo aluno`. O arquivo de partida contém TODOs intencionais, e o primeiro TODO pendente de ferramenta pode ser identificado com os comandos do [roteiro](roteiro.md). Para o TODO 3, `--verificar ciclo` confere as três etapas em A e B sem consultar o modelo. A qualidade do critério só aparece no experimento com o chat.
+O primeiro teste não usa chave. Os cinco passos do aluno também não: a chave só é necessária na demonstração, no experimento e na comparação. Se a internet falhar, a implementação pode continuar.
 
-As peças brancas também podem ser movidas com o mouse ou o teclado. No experimento A/B, peça que as duplas joguem pelo chat: o lance manual vai direto ao tabuleiro, sem passar pelas ferramentas da dupla.
+## Por que cinco passos
 
-**O que está em jogo.** A primeira ferramenta testa uma hipótese em uma cópia. A segunda age sobre o tabuleiro real depois de uma ordem explícita. Entre as duas, o modelo recebe a evidência da simulação e recomenda um lance para o olheiro discutir. A oficina usa um ciclo ReAct de etapas explícitas com ferramentas LangChain e um modelo Ollama com saída estruturada. O roteiro concentra a implementação dos alunos nas ferramentas e na passagem da observação ao modelo.
+| Passo | Ideia que o aluno precisa levar | Erro comum e o que perguntar |
+|---|---|---|
+| 1 · `simular` | O modelo só conhece a ferramenta pelo nome, argumentos e docstring | Docstring vaga. “Só com esse texto, você saberia que casa informar?” |
+| 2 · `jogar` | Observar é diferente de agir | Não avisar que é definitivo. “O que impede o modelo de jogar cedo demais?” |
+| 3 · `ligar` | `bind_tools` devolve outro modelo e não executa nada | Ignorar o retorno. “Qual variável conhece as ferramentas?” |
+| 4 · `observar` | O modelo pede e o código executa | Usar `chamada["args"]`. “Como o modelo sabe qual pedido foi respondido?” |
+| 5 · `ciclo` | O modelo só sabe o que está em `mensagens` | Não guardar a resposta ou a observação. “O que o modelo leu na segunda consulta?” |
 
-### Linhas de referência
+Cada `--verificar` testa um passo, mostra o que o LangChain produziu e aponta o TODO a revisar.
 
-As posições diferem apenas na casa do bispo preto. Use as mesmas três mensagens do roteiro em ambas. Abra este quadro na discussão final, depois que as duplas tiverem comparado suas execuções.
+## O que esperar em A e B
+
+As posições diferem apenas na casa do bispo preto.
 
 | | Posição A · bispo preto em b4 | Posição B · bispo preto em e7 |
 |---|---|---|
-| Teste das brancas | `c3e5`, examinar d2 | `c3e5`, examinar d2 |
-| Observação | O bispo preto poderia percorrer b4–c3–d2 e capturar a dama. | As pretas não teriam captura legal em d2. |
-| Decisão da referência | `c3b4`, capturar o agressor | `c3e5`, capturar a torre |
-| Resposta das pretas | `c5b4`, recaptura pelo peão | `f6e5`, recaptura pelo peão |
+| Observação de `c3e5` sobre d2 | `b4d2`: a dama pode ser capturada | Lista vazia |
+| Pegar a torre já, `c3e5` | Erro: perde a dama | Melhor lance |
+| Boas decisões | `d2d8` ou `c3b4` | `c3e5` |
 
-**Ponte com busca competitiva.** Peça que os alunos localizem o momento em que o MinMax recebe o tabuleiro: logo após o lance real das brancas. A implementação do Insper compara sucessores por dois meios-lances, com avaliação de material e tratamento de mate e empate. As brancas testam uma hipótese escolhida a partir da dica e usam o resultado no contexto do modelo. As duas abordagens podem ser identificadas na mesma rodada. [Busca competitiva na disciplina](https://insper.github.io/ia_bcc/aulas/13_jogos/) · [MinMax da biblioteca](https://insper.github.io/ai_gym/user_guide/#minmax)
+Em A há mais de uma resposta boa. `c3b4` captura o bispo que ameaça. `d2d8` dá xeque, tira a dama da linha e deixa a torre para o lance seguinte. Uma busca mais funda, seguindo as capturas até o fim, dá a `d2d8` um ponto a mais que a `c3b4`. O critério é evitar `c3e5` e justificar a escolha com as observações.
 
-### Comparação com a busca
+O modelo varia. Em testes de 21/12/2026 com `gpt-6-luna`, ele evitou `c3e5` em quase todas as execuções em A e o escolheu em todas em B. Se um aluno receber `c3e5` em A, peça que ele procure a causa: a casa testada, a docstring ou uma observação ignorada.
 
-Projete `uv run --locked prototipo.py --comparar` na discussão final. A parte do ReAct precisa de `OPENAI_KEY` no `.env`; a do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas ao modelo.
+As instruções gerais do agente ficam em `INSTRUCOES`, no arquivo `prototipo.py`. Elas pedem que ele confira a dama e as outras peças valiosas. Mesmo assim ele pode tentar jogar antes da hora. A confirmação no terminal existe para isso e rende uma boa discussão sobre instrução e garantia.
+
+## Comparação com a busca
+
+`uv run --locked prototipo.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas. Se a turma usar a mesma chave, projete o comando uma vez em vez de pedir que todos rodem.
 
 | | MinMax | ReAct |
 |---|---|---|
@@ -48,10 +64,19 @@ Resultados do MinMax para as brancas:
 
 Em A, a profundidade 1 vê o ganho da torre e não vê a resposta `b4d2`. É a mesma informação que `simular_lance` traz ao ReAct quando ele pergunta por d2. Para o MinMax atender a “proteger a dama, mesmo ganhando menos”, alguém precisa reescrever a avaliação em `cost()`.
 
+As profundidades 1 e 2 não chegam a ver a torre cair depois de `d2d8`: o horizonte termina antes. Se o ReAct escolher esse lance, compare as razões de cada um.
+
 Evite a conclusão de que o ReAct é a versão moderna da busca. Em xadrez, com regras e objetivo formais, a busca é a escolha natural. O ReAct ajuda quando o pedido vem em linguagem natural, o objetivo é vago ou as ferramentas são variadas. Pergunta para encerrar: o que mudaria se o MinMax fosse uma **ferramenta** do agente ReAct?
 
-**Avaliação.** Procure três evidências: a simulação e a discussão preservaram o tabuleiro, a observação sustenta a recomendação e só a ordem de jogar produziu um lance das brancas e a resposta das pretas. Se a dupla acertou o lance mas consultou a casa errada, peça que mostre o retorno da ferramenta e revise a explicação. A [solução de referência](../referencia/agente_resolvido.py) tem a mesma interface do arquivo dos alunos.
+[Busca competitiva na disciplina](https://insper.github.io/ia_bcc/aulas/13_jogos/) · [MinMax da biblioteca](https://insper.github.io/ai_gym/user_guide/#minmax)
 
-**Critério de decisão.** Com o modelo padrão, critérios vagos como “pondere o risco” muitas vezes levam a `c3e5` em A, mesmo com a captura listada. Funciona melhor dizer o que fazer quando há captura e o que fazer quando não há. Se a recomendação contrariar a observação, peça que a dupla reescreva o critério e repita A e B.
+## Avaliação
 
-**Variação do modelo.** A referência usa temperatura baixa (0,15) e deixa a semente ao Ollama. O modelo interpreta a mensagem em contexto e escolhe entre simular, discutir, jogar e conversar. Peça à dupla que distinga o efeito de reescrever a dica da variação entre execuções da mesma entrada. A amostragem pode gerar respostas iguais. Para comparar os resultados do simulador, mantenha posição e argumentos iguais. O modelo escolhe sempre entre opções montadas pelo código: intenções, lances legais e casas a examinar. Expressões regulares tratam coordenadas escritas, recusas e correções, e os textos das justificativas são montados a partir da posição. Use a discussão para identificar onde o modelo tem margem de escolha e onde o código confere a legalidade.
+- **Código:** `--verificar tudo` mostra cinco linhas `OK`.
+- **Controle:** nas duas primeiras mensagens, o tabuleiro não mudou.
+- **Evidência:** a justificativa do aluno cita uma observação que aparece na conversa.
+- **Conceito:** ele explica que no ReAct o modelo escolhe o próximo passo e que no MinMax o algoritmo percorre todos os sucessores.
+
+Um lance bom com explicação errada mostra menos domínio do que um lance ruim bem diagnosticado.
+
+O tempo previsto ainda não foi medido com alunos. Se alguém travar, priorize os passos 1 a 5 e o experimento, e faça a comparação em conjunto.
