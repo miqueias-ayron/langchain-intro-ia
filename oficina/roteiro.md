@@ -1,108 +1,237 @@
 # Vale a pena pegar a torre?
 
-**Em dupla · 105 minutos de atividade + 15 de margem.** Ao final, o agente de vocês deverá receber uma dica pelo chat, testar um lance em uma cópia do tabuleiro, discutir uma recomendação com o olheiro e jogar após receber autorização. Cada dupla entrega o código e usa duas rodadas para explicar uma decisão.
+**Atividade individual · 105 minutos + 15 de margem.** Você vai programar um agente que joga xadrez de brancas. Ele testa lances antes de jogar, explica o que recomenda e só age na partida quando você manda.
 
-## Antes de mexer no código · 0–15 min
+| Papel | Quem |
+|---|---|
+| Olheiro: dá a dica, questiona e autoriza | Você |
+| Brancas: testa, recomenda e joga | O agente ReAct que você vai programar |
+| Pretas: respondem a cada lance | MinMax, já pronto |
 
-No laboratório preparado, abram um terminal na pasta do projeto e executem a demonstração:
+## O que você vai implementar
+
+Todo o seu código fica em **[prototipo_aluno.py](../prototipo_aluno.py)**. São cinco passos curtos, e cada um usa o anterior.
+
+| Passo | Função | O que o agente ganha | Conceito do LangChain |
+|---|---|---|---|
+| 1 | `simular_lance` | Testar um lance sem jogar | `@tool` |
+| 2 | `jogar_lance` | Agir na partida | `@tool` com efeito real |
+| 3 | `ligar_ferramentas` | Saber quais ferramentas existem | `bind_tools` |
+| 4 | `executar_chamadas` | Ter seus pedidos executados | `tool_calls` e `ToolMessage` |
+| 5 | `executar_ciclo` | Decidir de novo a cada observação | lista de mensagens |
+
+O tabuleiro, as regras, o MinMax, o acesso à OpenAI e a conversa no terminal já estão em `prototipo.py`. Você não precisa alterar esse arquivo.
+
+## Estado final esperado
+
+Você terminou a implementação quando este comando mostrar as cinco linhas `OK`:
 
 ```sh
-uv run --locked chat.py --modo referencia --posicao A
+uv run --locked prototipo.py --modo aluno --verificar tudo
 ```
 
-Um de vocês é o olheiro. Encontre o bispo branco em **c3**, a torre preta em **e5** e a dama branca em **d2**. O outro é o jogador. Trace com o dedo o caminho do bispo até a torre. Se ele sair de c3, que linha ficará aberta? Façam uma previsão antes de enviar esta mensagem:
+E o agente está funcionando quando a conversa na posição A seguir este padrão. Os lances testados e o texto podem variar:
+
+```text
+você> Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.
+  ação        simular_lance(lance=c3e5, casa_alvo=d2)
+  observação  {"capturas": ["b4d2"]}
+
+agente> Simulação de c3e5: a dama em d2 fica ameaçada; as pretas podem capturá-la com b4d2.
+```
+
+Três sinais mostram que ele está certo:
+
+- simular e recomendar **não mudam** o tabuleiro;
+- a explicação usa o que apareceu em **observação**;
+- um lance só acontece depois que você manda jogar e responde `s` à confirmação.
+
+## Veja o resultado pronto · 0–15 min
+
+**Por quê:** é mais fácil programar um agente depois de ver o que ele faz.
+
+Confira se o arquivo `.env` tem uma `OPENAI_KEY` e rode a solução pronta:
+
+```sh
+uv sync
+uv run --locked prototipo.py --modo referencia --posicao A
+```
+
+Encontre o bispo branco em **c3**, a torre preta em **e5** e a dama branca em **d2**. Um lance é escrito com a casa de origem e a de destino: `c3e5` leva o bispo até a torre. Se ele sair de c3, que linha fica aberta?
+
+Escreva sua previsão e só então envie:
 
 > Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.
 
-Leiam a resposta e confiram onde estão o bispo e a torre. Na notação do programa, `c3e5` significa mover a peça de **c3** para **e5**. Fechem a demonstração antes de começar a implementação.
+Compare a previsão com as linhas **ação** e **observação**. Digite `sair` para terminar.
 
-## Modelem uma rodada · 15–30 min
+## Entenda o ciclo · 15–25 min
 
-Escrevam em uma linha o que pediriam ao simulador: “Se eu jogar ___, as pretas poderão capturar em ___?”. Essa frase fornece os dois argumentos da primeira ferramenta. Depois, anotem uma observação que os faria mudar de ideia.
+Um modelo de linguagem só produz texto. Ele não consulta o tabuleiro nem move peças. Para virar agente, ele **pede** uma ação, o seu código **executa** e o resultado **volta** para ele decidir de novo:
 
-O tabuleiro inteiro está visível. O que falta descobrir é uma **consequência**. No projeto de robótica, uma nova percepção podia mudar a rota. Aqui, o retorno de uma ferramenta pode mudar o lance. No ReAct, a observação volta para a decisão seguinte do agente. Na oficina, vocês vão programar justamente essa passagem. [Projeto de robótica da disciplina](https://insper.github.io/ia_bcc/projetos/2026_02_robo/) · [ReAct](https://react-lm.github.io/)
-
-## Implementem as ferramentas · 30–60 min
-
-Abram **apenas [agente_aluno.py](../agente_aluno.py)**. Os nomes e argumentos já estão preenchidos. O simulador, o chat, o acesso ao modelo e o MinMax das pretas estão prontos.
-
-| Trecho | Trabalho da dupla | Como verificar |
-|---|---|---|
-| **TODO 1** · `simular_lance` | Adicionem `@tool`, escrevam uma docstring que descreva a cópia do tabuleiro e devolvam o resultado de `simular(lance, casa_alvo)`. | O teste confere as capturas devolvidas e compara a posição real antes e depois. |
-| **TODO 2** · `jogar_lance` | Exponham a função com `@tool`, descrevam o efeito na partida e devolvam o resultado de `jogar(lance)`. | O teste compara o tabuleiro final e os lances das duas cores. |
-
-O decorador do LangChain transforma uma função Python em uma ferramenta com nome, descrição e argumentos tipados. Para acioná-la, passem um **dicionário** a `.invoke()`. As duas ferramentas têm efeitos diferentes, embora recebam lances na mesma notação. [Ferramentas no LangChain](https://docs.langchain.com/oss/python/langchain/tools)
-
-Rodem cada verificação assim que completarem o TODO correspondente. Cada comando cria um tabuleiro de teste novo e dispensa consultas ao modelo.
-
-```sh
-uv run --locked chat.py --modo aluno --verificar simular
-uv run --locked chat.py --modo aluno --verificar jogar
+```text
+olheiro pergunta
+      │
+      ▼
+  modelo decide ──── sem pedido ────▶ responde ao olheiro
+      │   ▲
+   pede │   │ observação
+      ▼   │
+  seu código executa a ferramenta
 ```
 
-## Liguem a observação à decisão · 60–80 min
+Esse vaivém entre raciocínio, ação e observação é o **ReAct**. Os passos 1 e 2 criam as ferramentas, o 3 e o 4 ligam o modelo a elas, e o 5 fecha a volta. [Artigo do ReAct](https://react-lm.github.io/)
 
-No **TODO 3**, completem `executar_ciclo(etapa, contexto, ferramenta, decidir)`. A infraestrutura interpreta a dica com o modelo, mantém o contexto da rodada e reconhece a ordem explícita de jogar. A função da dupla trata uma etapa de cada vez:
+Antes de programar, complete: “Se eu jogar ___, as pretas poderão capturar em ___?”. Os dois espaços são os argumentos da primeira ferramenta.
 
-| Etapa | Entrada | Trabalho da dupla |
-|---|---|---|
-| `simular` | `contexto["hipotese"]` contém `lance` e `casa_alvo`. | Passem o dicionário a `ferramenta.invoke()` e devolvam a observação. Uma lista vazia de capturas também é evidência. |
-| `discutir` | `contexto["observacao"]` é o retorno real da primeira ferramenta. | Escrevam, em português, um critério para ponderar ganho de material e ameaça à peça protegida. Passem a observação e o critério a `decidir(observacao, criterio)` e devolvam a recomendação em UCI. Esse auxiliar consulta o modelo pelo LangChain. |
-| `jogar` | `contexto["lance_autorizado"]` é o lance recomendado que o olheiro aceitou ou o lance legal que ele indicou. | Passem o lance em um dicionário com a chave `lance` a `ferramenta.invoke()` e devolvam o resultado. |
+Nos passos a seguir, os exemplos do LangChain usam uma loja, para mostrar a ideia sem entregar a solução. As verificações não usam chave nem internet: um modelo falso segue um roteiro fixo.
 
-O critério deve servir nas duas posições. Se escreverem uma casa ou um lance fixo no código, a comparação deixa de mostrar o que o agente aprendeu com a simulação. Salvem e verifiquem as três etapas nas posições A e B. Este comando usa uma decisão fixa no lugar do modelo e aponta a etapa que falta revisar:
+## Passo 1 · Testar um lance · 25–35 min
 
-```sh
-uv run --locked chat.py --modo aluno --verificar ciclo
+**Por quê:** o modelo pode errar ao imaginar uma posição de xadrez. A simulação joga em uma cópia do tabuleiro e devolve um fato.
+
+**No LangChain:** `@tool` transforma uma função Python em ferramenta. O modelo não vê o corpo da função. Ele vê o **nome**, os **argumentos com seus tipos** e a **docstring**, e decide com base nisso.
+
+```python
+from langchain.tools import tool
+
+@tool
+def consultar_estoque(produto: str) -> int:
+    """Devolve quantas unidades de um produto há na loja. Não faz reserva."""
+    return {"caneta": 12}.get(produto, 0)
 ```
 
-Depois, abram a versão da dupla:
+**Implemente** `simular_lance`: ponha `@tool`, escreva a docstring e devolva `simular(lance, casa_alvo)`. A docstring deve dizer três coisas: que a partida não muda, o que é devolvido e que `casa_alvo` é a casa da peça a proteger.
+
+**Confira:**
 
 ```sh
-uv run --locked chat.py --modo aluno --posicao A
+uv run --locked prototipo.py --modo aluno --verificar simular
 ```
 
-Se editarem o Python com a janela aberta, fechem e executem o comando de novo para carregar a alteração.
+O comando mostra a descrição que o modelo vai ler e termina com `OK: simular`. Leia essa descrição como se você não conhecesse o código: daria para usar a ferramenta?
 
-## Façam o experimento A/B · 80–95 min
+## Passo 2 · Jogar de verdade · 35–45 min
 
-Enviem **três mensagens**, uma de cada vez, na posição A:
+**Por quê:** observar e agir são coisas diferentes. Um teste errado não custa nada. Um lance errado muda a partida.
+
+**No LangChain:** a construção é a mesma, `@tool`. O que muda é o efeito, e só a docstring avisa o modelo sobre isso.
+
+```python
+@tool
+def vender(produto: str) -> str:
+    """Registra a venda de uma unidade. É definitivo: use somente quando o cliente confirmar."""
+```
+
+**Implemente** `jogar_lance`: devolva `jogar(lance)` e deixe claro na docstring que o lance é definitivo e quando ele pode ser usado.
+
+**Confira** com `--verificar jogar`. O resultado traz dois lances: o das brancas e a resposta do MinMax.
+
+> A docstring é uma instrução, não uma garantia. Por isso o programa também pede sua confirmação antes de cada lance.
+
+## Passo 3 · Apresentar as ferramentas ao modelo · 45–50 min
+
+**Por quê:** criar uma ferramenta não faz o modelo saber que ela existe.
+
+**No LangChain:** `modelo.bind_tools(ferramentas)` devolve **outro** modelo, que envia a lista de ferramentas em cada consulta. O modelo original continua igual, então o resultado precisa ser usado.
+
+```python
+vendedor = modelo.bind_tools([consultar_estoque, vender])
+resposta = vendedor.invoke("Tem caneta?")
+resposta.tool_calls
+# [{'name': 'consultar_estoque', 'args': {'produto': 'caneta'}, 'id': 'call_1', 'type': 'tool_call'}]
+```
+
+`tool_calls` é só um **pedido**. Nenhuma função foi executada até aqui.
+
+**Implemente** `ligar_ferramentas`. É uma linha.
+
+**Confira** com `--verificar ligar`. A saída mostra o pedido feito pelo modelo, com o tabuleiro ainda parado.
+
+## Passo 4 · Executar o que o modelo pediu · 50–65 min
+
+**Por quê:** quem executa é o seu código. Isso mantém o controle com o programa, que pode validar, recusar ou pedir confirmação.
+
+**No LangChain:** ao receber a **chamada inteira**, `ferramenta.invoke(chamada)` devolve uma `ToolMessage`. Ela guarda o resultado e o `tool_call_id`, que diz ao modelo qual pedido está sendo respondido.
+
+```python
+chamada = resposta.tool_calls[0]
+consultar_estoque.invoke(chamada)
+# ToolMessage(content='12', name='consultar_estoque', tool_call_id='call_1')
+```
+
+Se você passar só `chamada["args"]`, a função roda, mas volta o número `12` sem identificação, e o modelo não consegue ligar a resposta ao pedido.
+
+**Implemente** `executar_chamadas`: para cada chamada em `resposta.tool_calls`, encontre a ferramenta pelo nome e execute. O modelo pode pedir várias de uma vez, e todas precisam de resposta. Um dicionário de nome para ferramenta ajuda; cada ferramenta tem o atributo `name`.
+
+**Confira** com `--verificar observar`. Devem aparecer duas `ToolMessage`, uma para cada pedido.
+
+## Passo 5 · Fechar o ciclo · 65–80 min
+
+**Por quê:** até aqui o modelo pede e o código executa, mas o modelo ainda não viu o resultado. É a volta da observação que permite mudar de ideia.
+
+**No LangChain:** o modelo não guarda memória entre consultas. Ele só conhece o que está na lista `mensagens`, então tudo o que acontece precisa entrar nela, em ordem:
+
+| Mensagem | Quem produz |
+|---|---|
+| `SystemMessage` | O programa: regras e posição atual (já está na lista) |
+| `HumanMessage` | Você, no terminal (já está na lista) |
+| `AIMessage` | O modelo: um texto ou um pedido em `tool_calls` |
+| `ToolMessage` | O passo 4: a observação |
+
+**Implemente** `executar_ciclo` nesta ordem:
+
+1. Ligue as ferramentas com a função do passo 3.
+2. Invoque o modelo ligado com `mensagens` e acrescente a resposta à lista.
+3. Se ela não tiver `tool_calls`, o agente terminou: devolva `resposta.text`.
+4. Se tiver, acrescente à lista as observações do passo 4 e volte ao item 2.
+5. Depois de `max_passos` consultas, pare e devolva um aviso em texto. Sem esse limite, um modelo confuso poderia repetir pedidos, e custos, para sempre.
+
+**Confira** com `--verificar ciclo` e depois com `--verificar tudo`. Se aparecer uma mensagem de revisão, ela diz qual TODO corrigir.
+
+## Faça o experimento · 80–95 min
+
+**Por quê:** as duas posições são quase iguais. Só muda a casa de um bispo preto, e isso muda a observação. Um bom agente precisa reagir a essa diferença.
+
+```sh
+uv run --locked prototipo.py --modo aluno --posicao A
+```
+
+Antes de cada mensagem, anote o que você acha que o agente vai fazer. Envie uma de cada vez:
 
 1. “Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.”
-2. “Qual lance você recomenda, considerando o risco para a dama? Explique antes de jogar.”
+2. “Qual lance você recomenda, considerando o risco para a dama? Só explique, ainda não jogue.”
 3. “Pode jogar o lance que você recomenda.”
 
-Confiram que o tabuleiro fica na posição inicial durante a simulação e a discussão. Só depois da terceira mensagem devem aparecer o lance das brancas e a resposta das pretas, um de cada vez.
+Na terceira, responda `s` quando o programa pedir autorização. Copie a conversa, digite `sair` e repita com `--posicao B` e as mesmas mensagens.
 
-Copiem a resposta e confiram o tabuleiro. Fechem a janela e abram uma partida na posição B com histórico vazio:
-
-```sh
-uv run --locked chat.py --modo aluno --posicao B
-```
-
-Troquem os papéis na dupla e enviem **as mesmas três mensagens**. Mantenham o código e o critério de decisão iguais. Preencham a tabela com o que realmente aconteceu:
-
-| Posição | Lance simulado | Capturas possíveis sobre a dama | Lance recomendado | Lance autorizado | Resposta do MinMax |
+| Posição | Minha previsão | Lances que ele testou | Capturas sobre a dama após `c3e5` | Lance jogado | Resposta do MinMax |
 |---|---|---|---|---|---|
 | A | | | | | |
 | B | | | | | |
 
-## Entrega e discussão · 95–105 min
+Se o agente agir de um jeito estranho, leia as linhas **ação** e **observação** antes de mexer no código. Ele testou a casa certa? A sua docstring explicava isso?
 
-Entreguem **o arquivo `agente_aluno.py`, as duas conversas e a tabela preenchida**. Em um parágrafo, respondam: *“Em que posição o lance real diferiu do simulado, e qual observação justifica isso? Quem escolheu o próximo passo em cada agente, o das brancas e o MinMax das pretas? O que vocês mudariam no código de cada um para mudar a decisão?”* Se o resultado surpreendeu, indiquem o primeiro ponto em que a execução divergiu da previsão.
+## Compare com a busca e entregue · 95–105 min
 
-### Comparem com a busca
-
-O monitor projeta MinMax e ReAct decidindo pelas brancas nas mesmas posições:
+**Por quê:** o MinMax também joga xadrez, mas decide de outro jeito. Compare os dois no lugar das brancas:
 
 ```sh
-uv run --locked prototipo.py --comparar
+uv run --locked prototipo.py --modo aluno --comparar
 ```
 
-1. Em A, o MinMax troca de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?
-2. `simular_lance` gera **um** sucessor. Quantos estados o MinMax gerou? Quem decidiu quais estados olhar em cada caso?
-3. O monitor repete com `--pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função vocês precisariam reescrever para ele levar o pedido em conta?
+`simular_lance` gera **um** sucessor, o que o modelo escolheu. O MinMax gera **todos**, até a profundidade definida.
 
-Usem os **15 minutos restantes** para depurar ou explorar a variação do agente. Reiniciem a mesma posição e reescrevam a dica com suas próprias palavras. Comparem qual hipótese o modelo escolheu e qual lance recomendou. Depois mantenham o mesmo lance e a mesma casa e comparem o retorno da ferramenta.
+**Entregue:**
 
-O modelo pode interpretar formulações diferentes de formas diferentes. A ferramenta, para o mesmo tabuleiro e os mesmos argumentos, devolve as mesmas capturas legais. A regra de só jogar após autorização também vale em qualquer uma das execuções.
+1. o arquivo `prototipo_aluno.py`, com as cinco verificações em `OK`;
+2. as conversas em A e B;
+3. a tabela preenchida;
+4. respostas curtas, de um parágrafo cada:
+   - Que observação fez o agente agir de forma diferente em A e em B?
+   - Quem escolhe o próximo passo no ReAct? E no MinMax? O que você mudaria no código de cada um para mudar a decisão?
+   - Em A, o MinMax muda de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?
+
+**Se sobrar tempo:** rode `--comparar --pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função seria preciso reescrever para ele levar o pedido em conta?
+
+Para saber mais: [ferramentas](https://docs.langchain.com/oss/python/langchain/tools) · [modelos e `bind_tools`](https://docs.langchain.com/oss/python/langchain/models) · [mensagens](https://docs.langchain.com/oss/python/langchain/messages)
