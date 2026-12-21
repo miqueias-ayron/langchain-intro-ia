@@ -2,6 +2,8 @@
 
 Seu bispo pode capturar uma torre, mas a dama talvez fique exposta. Nesta atividade individual, você programa um agente ReAct que testa o lance antes de jogar e compara o jeito dele de decidir com o do MinMax.
 
+**[Abrir o guia da atividade](https://miqueias-ayron.github.io/langchain-intro-ia/)**: a página traz todos os passos, com exemplos, imagens e links.
+
 ## Começar
 
 Use **uv** e **Python 3.11 ou superior**. O uv instala as dependências do `pyproject.toml` nas versões do `uv.lock`.
@@ -20,7 +22,7 @@ Para usar o tabuleiro gráfico com chat, acrescente `--janela`. As mensagens e a
 
 ## Fazer a atividade
 
-Siga o [roteiro](oficina/roteiro.md): cerca de 120 minutos. Você completa sete passos em [prototipo_aluno.py](prototipo_aluno.py) e confere uma de cada vez, sem chave nem internet:
+Siga o [guia](https://miqueias-ayron.github.io/langchain-intro-ia/) ou o [roteiro em texto](oficina/roteiro.md): cerca de 120 minutos. Você completa sete passos em [prototipo_aluno.py](prototipo_aluno.py) e confere uma de cada vez, sem chave nem internet:
 
 ```sh
 uv run --locked prototipo.py --modo aluno --verificar modelo
