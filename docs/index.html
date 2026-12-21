@@ -66,7 +66,7 @@
       </table>
       </div>
       <p>Você terminou o código quando este comando mostrar sete linhas <code>OK</code>:</p>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar tudo</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar tudo</code></pre></div>
       <p>E o agente funciona bem quando:</p>
       <ul>
         <li>simular e recomendar não mudam o tabuleiro;</li>
@@ -77,23 +77,30 @@
 
     <section id="preparar">
       <h2>Prepare o ambiente</h2>
-      <p>Você precisa do <a href="https://git-scm.com/downloads">Git</a>, do <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> e de uma chave da OpenAI. O uv cuida do Python e das bibliotecas.</p>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>git clone https://github.com/miqueias-ayron/langchain-intro-ia.git
-cd langchain-intro-ia
-uv sync
+      <p>O repositório da atividade já traz o projeto configurado. Você precisa de uma conta no GitHub, do <a href="https://git-scm.com/downloads">Git</a>, do uv e de uma chave da OpenAI.</p>
+      <h3>Faça o fork e clone</h3>
+      <p>Abra o <a href="https://github.com/miqueias-ayron/langchain-intro-ia-aluno/fork">repositório da atividade e crie um fork</a>. Ele é a sua cópia. Depois, troque <code>SEU-USUARIO</code> pelo seu nome no GitHub:</p>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>git clone https://github.com/SEU-USUARIO/langchain-intro-ia-aluno.git
+cd langchain-intro-ia-aluno</code></pre></div>
+      <h3>Instale o uv e as dependências</h3>
+      <p>O <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> cuida do Python e das bibliotecas. Use o comando do seu sistema e abra um terminal novo quando ele terminar.</p>
+      <div class="caixa"><header>Windows, no PowerShell <button type="button">Copiar</button></header><pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code></pre></div>
+      <div class="caixa"><header>macOS ou Linux <button type="button">Copiar</button></header><pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></pre></div>
+      <p>De volta à pasta do projeto:</p>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv sync
 cp .env.example .env</code></pre></div>
-      <p>Abra o arquivo <code>.env</code> e cole a chave depois de <code>OPENAI_KEY=</code>. Use a chave que o monitor passar ou <a href="https://platform.openai.com/api-keys">crie a sua</a>. O uso é pago, e o Git já ignora esse arquivo para que a chave não seja publicada.</p>
+      <p>Abra o arquivo <code>.env</code> e cole a chave depois de <code>OPENAI_KEY=</code>. Use a chave que o monitor passar ou <a href="https://platform.openai.com/api-keys">crie a sua</a>. O uso é pago. O Git já ignora esse arquivo: seu fork é público, então a chave nunca deve ir para outro lugar.</p>
+      <h3>Confira se está tudo pronto</h3>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar modelo</code></pre></div>
+      <div class="caixa saida"><header>Saída esperada</header><pre><code>TODO 1: complete criar_modelo em prototipo_aluno.py.</code></pre></div>
+      <p>Essa mensagem é boa notícia: o projeto roda e está esperando o seu primeiro passo.</p>
 
-      <h3>Veja o resultado antes de começar</h3>
-      <p>É mais fácil programar um agente depois de ver o que ele faz. Rode a solução pronta:</p>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo referencia --posicao A --janela</code></pre></div>
+      <h3>Conheça a posição</h3>
       <figure>
         <img src="imagens/posicao-a.png" width="1650" height="1020" loading="lazy" alt="Janela com a posição A: rei branco em g1, dama branca em d2, bispo branco em c3, bispo preto em b4, torre preta em e5, peões pretos em c5 e f6 e rei preto em g8.">
         <figcaption>Posição A. Encontre o bispo branco em c3, a torre preta em e5 e a dama branca em d2.</figcaption>
       </figure>
-      <p>Um lance é escrito com a casa de origem e a de destino. <code>c3e5</code> leva o bispo de c3 até a torre em e5. Se ele sair de c3, que linha fica aberta? Escreva sua previsão e só então envie:</p>
-      <p class="fala">Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.</p>
-      <p>Se a janela não abrir no seu computador, tire <code>--janela</code> do comando e converse pelo terminal.</p>
+      <p>Um lance é escrito com a casa de origem e a de destino. <code>c3e5</code> leva o bispo de c3 até a torre em e5. Se ele sair de c3, que linha fica aberta?</p>
     </section>
 
     <section id="ideia">
@@ -140,11 +147,11 @@ print(resposta.text)</code></pre></div>
     ...</code></pre></div>
       </div>
       <h3>Confira</h3>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar modelo</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar modelo</code></pre></div>
       <div class="caixa saida"><header>Saída esperada</header><pre><code>  ChatOpenAI criado com o nome e a chave recebidos. Nada foi enviado à OpenAI.
 OK: modelo</code></pre></div>
       <p>Agora fale com o modelo puro. Este comando usa a chave:</p>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --perguntar "Na minha partida, a dama está segura?"</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --perguntar "Na minha partida, a dama está segura?"</code></pre></div>
       <p>Ele conhece a sua partida? Anote o que falta para ele poder responder. É o assunto do próximo passo.</p>
       <details><summary>Para se aprofundar</summary>
         <ul>
@@ -208,7 +215,7 @@ def montar_mensagens(posicao, historico, mensagem):
         <p>O sinal <code>+</code> junta listas: <code>[a] + [b, c] + [d]</code> dá <code>[a, b, c, d]</code>. Para juntar dois textos em um, use uma f-string: <code>f"{INSTRUCOES}\n\n{posicao}"</code>.</p>
       </details>
       <h3>Confira</h3>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar mensagens</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar mensagens</code></pre></div>
       <div class="caixa saida"><header>Saída esperada (o tamanho da primeira depende do seu texto)</header><pre><code>  SystemMessage: 1083 caracteres
   HumanMessage: 3 caracteres
   AIMessage: 17 caracteres
@@ -254,7 +261,7 @@ def consultar_estoque(produto: str) -> int:
         ...</code></pre></div>
       </div>
       <h3>Confira</h3>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar simular</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar simular</code></pre></div>
       <div class="caixa saida"><header>Saída esperada</header><pre><code>  Nome: simular_lance
   Argumentos: lance, casa_alvo
   Descrição que o modelo vai ler:
@@ -291,7 +298,7 @@ def vender(produto: str) -> str:
     return simular_lance, jogar_lance</code></pre></div>
       </div>
       <h3>Confira</h3>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar jogar</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar jogar</code></pre></div>
       <p>A última linha deve ser <code>OK: jogar</code>.</p>
       <p>Uma docstring é uma instrução, e o modelo pode não obedecer. Por isso o programa também pede a sua confirmação antes de cada lance.</p>
       <details><summary>Para se aprofundar</summary>
@@ -322,7 +329,7 @@ print(resposta.tool_calls)
     ...</code></pre></div>
       </div>
       <h3>Confira</h3>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar ligar</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar ligar</code></pre></div>
       <div class="caixa saida"><header>Saída esperada</header><pre><code>  O modelo pediu, e nada foi executado ainda:
   [{'name': 'simular_lance', 'args': {'lance': 'c3e5', 'casa_alvo': 'd2'}, 'id': 'id-1', 'type': 'tool_call'}]
 OK: ligar</code></pre></div>
@@ -362,7 +369,7 @@ consultar_estoque.invoke(chamada["args"])
         <p>Cada ferramenta guarda seu nome em <code>ferramenta.name</code>. Monte primeiro um dicionário que leva do nome à ferramenta. Depois percorra as chamadas com um <code>for</code> ou uma <a href="https://docs.python.org/pt-br/3/tutorial/datastructures.html">list comprehension</a>.</p>
       </details>
       <h3>Confira</h3>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar observar</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar observar</code></pre></div>
       <div class="caixa saida"><header>Saída esperada</header><pre><code>  ToolMessage: tool_call_id=id-1, content={"capturas": ["b4d2"]}
   ToolMessage: tool_call_id=id-2, content={"capturas": []}
 OK: observar</code></pre></div>
@@ -413,8 +420,8 @@ OK: observar</code></pre></div>
         <p>Um <code>for</code> com <code>range(max_passos)</code> cuida do limite, e o aviso fica depois dele. <code>mensagens.append(x)</code> acrescenta um item. <code>mensagens.extend(lista)</code> acrescenta todos os itens de uma lista.</p>
       </details>
       <h3>Confira</h3>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --verificar ciclo
-uv run --locked prototipo.py --modo aluno --verificar tudo</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --verificar ciclo
+uv run --locked prototipo.py --verificar tudo</code></pre></div>
       <p>O primeiro comando testa este passo. O segundo deve mostrar os sete <code>OK</code>. Se aparecer uma mensagem de revisão, ela diz qual TODO corrigir.</p>
       <details><summary>Para se aprofundar</summary>
         <ul>
@@ -433,7 +440,8 @@ uv run --locked prototipo.py --modo aluno --verificar tudo</code></pre></div>
         <figure><div class="recorte"><img src="imagens/posicao-a.png" loading="lazy" alt="Posição A, com o bispo preto em b4."></div><figcaption>Posição A: bispo preto em b4.</figcaption></figure>
         <figure><div class="recorte"><img src="imagens/posicao-b.png" loading="lazy" alt="Posição B, com o bispo preto em e7."></div><figcaption>Posição B: bispo preto em e7.</figcaption></figure>
       </div>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --posicao A --janela</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --posicao A --janela</code></pre></div>
+      <p>Se a janela não abrir no seu computador, tire <code>--janela</code> e converse pelo terminal.</p>
       <p>Faça duas conversas em cada posição. Feche a janela e abra de novo entre uma e outra. Antes de cada uma, anote o que você acha que o agente vai fazer.</p>
       <h3>Conversa sem dica</h3>
       <p>Aqui o agente depende só das suas instruções.</p>
@@ -514,7 +522,7 @@ uv run --locked prototipo.py --modo aluno --verificar tudo</code></pre></div>
     <section id="entrega">
       <h2>O que entregar</h2>
       <ol>
-        <li>O arquivo <code>prototipo_aluno.py</code>, com as sete verificações em OK. Confira se a chave não está nele.</li>
+        <li>O link do seu fork, com <code>prototipo_aluno.py</code> completo e as sete verificações em OK. Confira se a chave não está em nenhum arquivo enviado.</li>
         <li>As conversas em A e B, com e sem dica.</li>
         <li>A tabela do experimento preenchida.</li>
         <li>Um parágrafo para cada pergunta:
@@ -528,7 +536,7 @@ uv run --locked prototipo.py --modo aluno --verificar tudo</code></pre></div>
       </ol>
       <h3>Se sobrar tempo</h3>
       <p>Dê ao agente um pedido que o MinMax não recebe. Que função de <code>tabuleiro.py</code> seria preciso reescrever para ele levar a frase em conta?</p>
-      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --modo aluno --comparar --pedido "Quero proteger a dama, mesmo ganhando menos."</code></pre></div>
+      <div class="caixa"><header>Terminal <button type="button">Copiar</button></header><pre><code>uv run --locked prototipo.py --comparar --pedido "Quero proteger a dama, mesmo ganhando menos."</code></pre></div>
     </section>
 
     <section id="ajuda">
@@ -549,7 +557,7 @@ uv run --locked prototipo.py --modo aluno --verificar tudo</code></pre></div>
     </section>
 
     <footer>
-      <p><a href="https://github.com/miqueias-ayron/langchain-intro-ia">Código no GitHub</a>. Peças de xadrez de Colin M. L. Burnett, distribuídas com python-chess.</p>
+      <p><a href="https://github.com/miqueias-ayron/langchain-intro-ia-aluno">Repositório da atividade</a>. Peças de xadrez de Colin M. L. Burnett, distribuídas com python-chess.</p>
     </footer>
   </main>
 </div>

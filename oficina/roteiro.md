@@ -29,7 +29,7 @@ O resto está pronto e você não precisa alterar. Se quiser ler: `tabuleiro.py`
 Você terminou a implementação quando este comando mostrar as sete linhas `OK`:
 
 ```sh
-uv run --locked prototipo.py --modo aluno --verificar tudo
+uv run --locked prototipo.py --verificar tudo
 ```
 
 E o agente está funcionando quando a conversa na posição A seguir este padrão. Os lances testados e o texto podem variar:
@@ -52,20 +52,15 @@ Três sinais mostram que ele está certo:
 
 **Por quê:** é mais fácil programar um agente depois de ver o que ele faz.
 
-Confira se o arquivo `.env` tem uma `OPENAI_KEY` e rode a solução pronta:
-
-```sh
-uv sync
-uv run --locked prototipo.py --modo referencia --posicao A
-```
+O monitor projeta o agente pronto na posição A. Enquanto isso, siga o README do repositório da atividade: faça o fork, clone, rode `uv sync` e preencha a `OPENAI_KEY` no `.env`.
 
 Encontre o bispo branco em **c3**, a torre preta em **e5** e a dama branca em **d2**. Um lance é escrito com a casa de origem e a de destino: `c3e5` leva o bispo até a torre. Se ele sair de c3, que linha fica aberta?
 
-Escreva sua previsão e só então envie:
+Escreva sua previsão antes de o monitor enviar:
 
 > Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.
 
-Compare a previsão com as linhas **ação** e **observação**. Digite `sair` para terminar.
+Compare a previsão com o que o agente testou e observou.
 
 ## Entenda o ciclo · 10–15 min
 
@@ -109,8 +104,8 @@ O atendente não sabe responder: ele nunca viu o estoque. Os outros modelos do L
 **Confira** e depois converse com o modelo puro. O segundo comando usa a chave:
 
 ```sh
-uv run --locked prototipo.py --modo aluno --verificar modelo
-uv run --locked prototipo.py --modo aluno --perguntar "Na minha partida, a dama está segura?"
+uv run --locked prototipo.py --verificar modelo
+uv run --locked prototipo.py --perguntar "Na minha partida, a dama está segura?"
 ```
 
 Ele conhece a sua partida? Anote o que falta para ele poder responder.
@@ -166,7 +161,7 @@ As funções `simular` e `jogar` já chegam prontas em `criar_ferramentas`. Voc�
 **Confira:**
 
 ```sh
-uv run --locked prototipo.py --modo aluno --verificar simular
+uv run --locked prototipo.py --verificar simular
 ```
 
 O comando mostra a descrição que o modelo vai ler e termina com `OK: simular`. Leia essa descrição como se você não conhecesse o código: daria para usar a ferramenta?
@@ -254,7 +249,7 @@ Se você passar só `chamada["args"]`, a função roda, mas volta o número `12`
 **Por quê:** as duas posições são quase iguais. Só muda a casa de um bispo preto, e isso muda a observação. Um bom agente precisa reagir a essa diferença.
 
 ```sh
-uv run --locked prototipo.py --modo aluno --posicao A
+uv run --locked prototipo.py --posicao A
 ```
 
 Para ver as peças em um tabuleiro de verdade, acrescente `--janela` ao comando. A conversa é a mesma, e o chat mostra cada lance que o agente testou.
@@ -305,7 +300,7 @@ uv run --locked prototipo.py --comparar
 
 **Entregue:**
 
-1. o arquivo `prototipo_aluno.py`, com as sete verificações em `OK`;
+1. o link do seu fork, com `prototipo_aluno.py` completo e as sete verificações em `OK`;
 2. as conversas em A e B, com e sem dica;
 3. a tabela preenchida;
 4. respostas curtas, de um parágrafo cada:

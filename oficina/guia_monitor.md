@@ -8,9 +8,11 @@ Cada máquina precisa de Python 3.11 ou superior, uv e internet. Crie o `.env` a
 
 ```sh
 uv sync
-uv run --locked prototipo.py --verificar tudo
-uv run --locked prototipo.py --posicao A
+uv run --locked solucao.py --verificar tudo
+uv run --locked solucao.py --posicao A --janela
 ```
+
+Os alunos fazem fork de [langchain-intro-ia-aluno](https://github.com/miqueias-ayron/langchain-intro-ia-aluno), que não tem a solução nem este guia. `solucao.py` existe só neste repositório e aceita os mesmos comandos de `prototipo.py`.
 
 O primeiro teste não usa chave. As verificações dos sete passos também não: a chave só é necessária na demonstração, no `--perguntar` do passo 1, no experimento e na comparação. Se a internet falhar, a implementação pode continuar.
 
@@ -52,7 +54,7 @@ Mesmo com boas instruções, o agente pode tentar jogar antes da hora. A confirm
 
 ## Comparação com a busca
 
-`uv run --locked prototipo.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas. No roteiro, quem projeta é você: isso economiza tempo e consultas.
+`uv run --locked solucao.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas. No roteiro, quem projeta é você: isso economiza tempo e consultas.
 
 | | MinMax | ReAct |
 |---|---|---|
