@@ -40,7 +40,7 @@ Em A há mais de uma resposta boa. `c3b4` captura o bispo que ameaça. `d2d8` d�
 
 O modelo varia. Em testes de 21/12/2026 com `gpt-6-luna`, ele evitou `c3e5` em quase todas as execuções em A e o escolheu em todas em B. Se um aluno receber `c3e5` em A, peça que ele procure a causa: a casa testada, a docstring ou uma observação ignorada.
 
-As instruções gerais do agente ficam em `INSTRUCOES`, no arquivo `prototipo.py`. Elas pedem que ele confira a dama e as outras peças valiosas. Mesmo assim ele pode tentar jogar antes da hora. A confirmação no terminal existe para isso e rende uma boa discussão sobre instrução e garantia.
+As instruções gerais do agente ficam em `INSTRUCOES`, no arquivo `conversa.py`. Elas pedem que ele confira a dama e as outras peças valiosas. Mesmo assim ele pode tentar jogar antes da hora. A confirmação no terminal existe para isso e rende uma boa discussão sobre instrução e garantia.
 
 ## Comparação com a busca
 
@@ -62,7 +62,7 @@ Resultados do MinMax para as brancas:
 | A | `c3e5`, 30 estados | `c3b4`, 562 estados |
 | B | `c3e5`, 31 estados | `c3e5`, 538 estados |
 
-Em A, a profundidade 1 vê o ganho da torre e não vê a resposta `b4d2`. É a mesma informação que `simular_lance` traz ao ReAct quando ele pergunta por d2. Para o MinMax atender a “proteger a dama, mesmo ganhando menos”, alguém precisa reescrever a avaliação em `cost()`.
+Em A, a profundidade 1 vê o ganho da torre e não vê a resposta `b4d2`. É a mesma informação que `simular_lance` traz ao ReAct quando ele pergunta por d2. Para o MinMax atender a “proteger a dama, mesmo ganhando menos”, alguém precisa reescrever a avaliação em `cost()`, no arquivo `tabuleiro.py`.
 
 As profundidades 1 e 2 não chegam a ver a torre cair depois de `d2d8`: o horizonte termina antes. Se o ReAct escolher esse lance, compare as razões de cada um.
 

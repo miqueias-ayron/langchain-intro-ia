@@ -20,7 +20,7 @@ Todo o seu código fica em **[prototipo_aluno.py](../prototipo_aluno.py)**. São
 | 4 | `executar_chamadas` | Ter seus pedidos executados | `tool_calls` e `ToolMessage` |
 | 5 | `executar_ciclo` | Decidir de novo a cada observação | lista de mensagens |
 
-O tabuleiro, as regras, o MinMax, o acesso à OpenAI e a conversa no terminal já estão em `prototipo.py`. Você não precisa alterar esse arquivo.
+O resto está pronto e você não precisa alterar. Se quiser ler: `tabuleiro.py` tem as regras e o MinMax, `conversa.py` fala com o modelo, `verificacoes.py` confere cada passo e `comparacao.py` roda a comparação final.
 
 ## Estado final esperado
 
@@ -34,7 +34,7 @@ E o agente está funcionando quando a conversa na posição A seguir este padrã
 
 ```text
 você> Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.
-  ação        simular_lance(lance=c3e5, casa_alvo=d2)
+  ação        simular_lance {"lance": "c3e5", "casa_alvo": "d2"}
   observação  {"capturas": ["b4d2"]}
 
 agente> Simulação de c3e5: a dama em d2 fica ameaçada; as pretas podem capturá-la com b4d2.
@@ -101,6 +101,8 @@ def consultar_estoque(produto: str) -> int:
     return {"caneta": 12}.get(produto, 0)
 ```
 
+As funções `simular` e `jogar` já chegam prontas em `criar_ferramentas`. Você só precisa chamá-las dentro das ferramentas.
+
 **Implemente** `simular_lance`: ponha `@tool`, escreva a docstring e devolva `simular(lance, casa_alvo)`. A docstring deve dizer três coisas: que a partida não muda, o que é devolvido e que `casa_alvo` é a casa da peça a proteger.
 
 **Confira:**
@@ -162,7 +164,7 @@ consultar_estoque.invoke(chamada)
 
 Se você passar só `chamada["args"]`, a função roda, mas volta o número `12` sem identificação, e o modelo não consegue ligar a resposta ao pedido.
 
-**Implemente** `executar_chamadas`: para cada chamada em `resposta.tool_calls`, encontre a ferramenta pelo nome e execute. O modelo pode pedir várias de uma vez, e todas precisam de resposta. Um dicionário de nome para ferramenta ajuda; cada ferramenta tem o atributo `name`.
+**Implemente** `executar_chamadas`: para cada chamada em `resposta.tool_calls`, encontre a ferramenta pelo nome e execute. O modelo pode pedir várias de uma vez, e todas precisam de resposta. Cada ferramenta guarda seu nome em `ferramenta.name`, então você pode montar um dicionário de nome para ferramenta e percorrer as chamadas com um `for` ou uma list comprehension.
 
 **Confira** com `--verificar observar`. Devem aparecer duas `ToolMessage`, uma para cada pedido.
 
@@ -184,7 +186,7 @@ Se você passar só `chamada["args"]`, a função roda, mas volta o número `12`
 1. Ligue as ferramentas com a função do passo 3.
 2. Invoque o modelo ligado com `mensagens` e acrescente a resposta à lista.
 3. Se ela não tiver `tool_calls`, o agente terminou: devolva `resposta.text`.
-4. Se tiver, acrescente à lista as observações do passo 4 e volte ao item 2.
+4. Se tiver, acrescente à lista as observações do passo 4 (`mensagens.extend(...)` junta uma lista à outra) e volte ao item 2.
 5. Depois de `max_passos` consultas, pare e devolva um aviso em texto. Sem esse limite, um modelo confuso poderia repetir pedidos, e custos, para sempre.
 
 **Confira** com `--verificar ciclo` e depois com `--verificar tudo`. Se aparecer uma mensagem de revisão, ela diz qual TODO corrigir.
@@ -232,6 +234,6 @@ uv run --locked prototipo.py --modo aluno --comparar
    - Quem escolhe o próximo passo no ReAct? E no MinMax? O que você mudaria no código de cada um para mudar a decisão?
    - Em A, o MinMax muda de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?
 
-**Se sobrar tempo:** rode `--comparar --pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função seria preciso reescrever para ele levar o pedido em conta?
+**Se sobrar tempo:** rode `--comparar --pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função de `tabuleiro.py` seria preciso reescrever para ele levar o pedido em conta?
 
 Para saber mais: [ferramentas](https://docs.langchain.com/oss/python/langchain/tools) · [modelos e `bind_tools`](https://docs.langchain.com/oss/python/langchain/models) · [mensagens](https://docs.langchain.com/oss/python/langchain/messages)
