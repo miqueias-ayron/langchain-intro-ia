@@ -106,17 +106,23 @@ class Partida:
             resultado = {"erro": "O olheiro não autorizou o lance."}
         else:
             self.ja_jogou = True
-            self.board.push(movimento)
-            lances = [lance]
-            if not self.board.is_game_over():
-                busca = buscar_com_minmax(self.board)
-                self.board.push_uci(busca["lance"])
-                lances.append(busca["lance"])
+            lances, busca = self.mover(movimento)
             resultado = {"lances": lances, "fen": self.board.fen()}
         self.registrar("jogar_lance", {"lance": lance}, resultado)
         if busca is not None and self.mostrar_passos:
             print(f"  MinMax      pretas: {descrever_busca(busca)}")
         return resultado
+
+    def mover(self, movimento):
+        """Aplica um lance das brancas e a resposta das pretas, se a partida continuar."""
+        self.board.push(movimento)
+        lances = [movimento.uci()]
+        if self.board.is_game_over():
+            return lances, None
+        busca = buscar_com_minmax(self.board)
+        self.board.push_uci(busca["lance"])
+        lances.append(busca["lance"])
+        return lances, busca
 
     def procurar_lance(self, lance):
         for movimento in self.board.legal_moves:

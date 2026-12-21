@@ -162,6 +162,15 @@ function showSimulation(message, simulation) {
   }
 }
 
+function showTest(message, test) {
+  moveLine(message, test.lance, "Lance testado");
+  const line = message.lastElementChild;
+  const result = document.createElement("span");
+  result.className = "test-result";
+  result.textContent = test.capturas.length ? `olhou ${test.alvo}, pode sofrer` : `olhou ${test.alvo}, sem captura`;
+  line.append(result, ...test.capturas.map(moveNotation));
+}
+
 async function playMove(move) {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const displacements = move.torre ? [move, move.torre] : [move];
@@ -195,6 +204,7 @@ async function showRound(data) {
   }
   const message = appendMessage("agent", "");
   const {simulacao, recomendacao, jogadas, explicar} = data.visualizacao;
+  for (const test of data.visualizacao.testes ?? []) showTest(message, test);
   if (simulacao && !recomendacao) showSimulation(message, simulacao);
   if (recomendacao) moveLine(message, recomendacao, "Lance recomendado");
   if (recomendacao || explicar) {

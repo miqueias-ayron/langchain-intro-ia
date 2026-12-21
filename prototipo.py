@@ -5,6 +5,7 @@ from openai import OpenAIError
 
 from comparacao import comparar
 from conversa import carregar_modelo, confirmar_no_terminal, conversar
+from janela import abrir_janela
 from tabuleiro import POSICOES, Partida
 from verificacoes import VERIFICACOES, verificar
 
@@ -13,6 +14,7 @@ def ler_opcoes():
     parser = argparse.ArgumentParser(description="Agente ReAct que joga xadrez de brancas.")
     parser.add_argument("--modo", choices=["referencia", "aluno"], default="referencia")
     parser.add_argument("--posicao", choices=list(POSICOES), default="A")
+    parser.add_argument("--janela", action="store_true", help="conversa em uma janela com tabuleiro, em vez do terminal")
     parser.add_argument("--verificar", choices=list(VERIFICACOES) + ["tudo"], help="confere um passo do roteiro")
     parser.add_argument("--perguntar", metavar="TEXTO", help="fala com o modelo puro, sem tabuleiro e sem ferramentas")
     parser.add_argument("--comparar", action="store_true", help="compara MinMax e ReAct em A e B")
@@ -36,6 +38,8 @@ def main():
             print(modelo.invoke(opcoes.perguntar).text)
         elif opcoes.comparar:
             comparar(agente, opcoes.pedido, opcoes.repeticoes)
+        elif opcoes.janela:
+            abrir_janela(agente, carregar_modelo(agente), opcoes.posicao)
         else:
             partida = Partida(opcoes.posicao, confirmar_no_terminal, mostrar_passos=True)
             conversar(agente, carregar_modelo(agente), partida)
