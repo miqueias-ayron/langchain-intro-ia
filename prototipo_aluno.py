@@ -1,7 +1,7 @@
 """Seu agente. Complete os sete TODOs na ordem, seguindo oficina/roteiro.md.
 
 Depois de cada um, confira só aquele passo (não usa chave nem internet):
-    uv run --locked prototipo.py --modo aluno --verificar modelo
+    uv run --locked prototipo.py --verificar modelo
 Os passos são: modelo, mensagens, simular, jogar, ligar, observar, ciclo. Para conferir todos, use tudo.
 """
 from langchain.messages import HumanMessage, SystemMessage

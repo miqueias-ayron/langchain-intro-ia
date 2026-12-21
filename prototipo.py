@@ -3,6 +3,7 @@ import argparse
 
 from openai import OpenAIError
 
+import prototipo_aluno
 from comparacao import comparar
 from conversa import carregar_modelo, confirmar_no_terminal, conversar
 from janela import abrir_janela
@@ -12,7 +13,6 @@ from verificacoes import VERIFICACOES, verificar
 
 def ler_opcoes():
     parser = argparse.ArgumentParser(description="Agente ReAct que joga xadrez de brancas.")
-    parser.add_argument("--modo", choices=["referencia", "aluno"], default="referencia")
     parser.add_argument("--posicao", choices=list(POSICOES), default="A")
     parser.add_argument("--janela", action="store_true", help="conversa em uma janela com tabuleiro, em vez do terminal")
     parser.add_argument("--verificar", choices=list(VERIFICACOES) + ["tudo"], help="confere um passo do roteiro")
@@ -23,13 +23,8 @@ def ler_opcoes():
     return parser.parse_args()
 
 
-def main():
+def main(agente):
     opcoes = ler_opcoes()
-    if opcoes.modo == "aluno":
-        import prototipo_aluno as agente
-    else:
-        from referencia import prototipo_resolvido as agente
-
     try:
         if opcoes.verificar:
             verificar(agente, opcoes.verificar)
@@ -50,4 +45,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(prototipo_aluno)

@@ -188,7 +188,7 @@ def verificar(agente, passo):
     if passo == "tudo":
         for nome in VERIFICACOES:
             verificar(agente, nome)
-        print("Agente completo. Agora converse com ele: uv run --locked prototipo.py --modo aluno --posicao A")
+        print("Agente completo. Agora converse com ele: uv run --locked prototipo.py --posicao A")
     else:
         VERIFICACOES[passo](agente)
         print(f"OK: {passo}")
