@@ -23,7 +23,7 @@
 .md-typeset .recorte img { width: 183%; max-width: none; margin: -6.5% 0 0 -5%; }
 .ciclo { width: 100%; height: auto; }
 .md-typeset td code { white-space: nowrap; }
-.concluir { display: inline-flex; gap: .5rem; align-items: center; margin: .5rem 0; font-weight: 700; cursor: pointer; }
+.concluir { display: inline-flex; gap: .5rem; align-items: center; margin: .5rem 0; cursor: pointer; }
 .concluir input { width: 1rem; height: 1rem; accent-color: var(--md-primary-fg-color); }
 
 @media (max-width: 599px) {
