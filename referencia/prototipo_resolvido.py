@@ -1,4 +1,4 @@
-"""Solução do protótipo com ChatOpenAI e bind_tools."""
+"""Solução dos cinco passos do roteiro."""
 from langchain.tools import tool
 
 
@@ -7,8 +7,9 @@ def criar_ferramentas(simular, jogar):
     def simular_lance(lance: str, casa_alvo: str) -> dict:
         """Testa um lance UCI das brancas em uma cópia do tabuleiro, sem mudar a partida.
 
-        Devolve as capturas que as pretas teriam sobre casa_alvo logo depois. Para conferir
-        uma peça que se move, use a casa de destino dela como casa_alvo.
+        Devolve as capturas que as pretas teriam sobre casa_alvo logo depois do lance.
+        casa_alvo é a casa da peça que você quer proteger, como a dama, e não
+        necessariamente a casa de destino do lance.
         """
         return simular(lance, casa_alvo)
 
@@ -16,21 +17,28 @@ def criar_ferramentas(simular, jogar):
     def jogar_lance(lance: str) -> dict:
         """Joga um lance UCI das brancas na partida real e devolve também a resposta das pretas.
 
-        Use somente quando o olheiro pedir para jogar.
+        Use somente quando o olheiro mandar jogar.
         """
         return jogar(lance)
 
     return simular_lance, jogar_lance
 
 
-def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
-    agente = modelo.bind_tools(ferramentas)
+def ligar_ferramentas(modelo, ferramentas):
+    return modelo.bind_tools(ferramentas)
+
+
+def executar_chamadas(resposta, ferramentas):
     por_nome = {ferramenta.name: ferramenta for ferramenta in ferramentas}
+    return [por_nome[chamada["name"]].invoke(chamada) for chamada in resposta.tool_calls]
+
+
+def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
+    agente = ligar_ferramentas(modelo, ferramentas)
     for _ in range(max_passos):
         resposta = agente.invoke(mensagens)
         mensagens.append(resposta)
         if not resposta.tool_calls:
             return resposta.text
-        for chamada in resposta.tool_calls:
-            mensagens.append(por_nome[chamada["name"]].invoke(chamada))
+        mensagens.extend(executar_chamadas(resposta, ferramentas))
     return "Parei no limite de passos sem chegar a uma resposta."

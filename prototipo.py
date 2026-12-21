@@ -1,4 +1,4 @@
-"""Protótipo no terminal: o modelo escolhe as ferramentas e o ciclo ReAct é da dupla."""
+"""Protótipo no terminal: o modelo escolhe as ferramentas e o aluno escreve o ciclo ReAct."""
 import argparse
 import json
 import os
@@ -27,9 +27,18 @@ NOMES = {chess.PAWN: "peão", chess.KNIGHT: "cavalo", chess.BISHOP: "bispo",
          chess.ROOK: "torre", chess.QUEEN: "dama", chess.KING: "rei"}
 VALORES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
 INSTRUCOES = """Você joga xadrez de brancas e conversa em português com um olheiro humano.
-Antes de recomendar um lance, teste-o com simular_lance e considere as capturas devolvidas.
-Baseie a recomendação no que as ferramentas mostraram e explique em poucas frases.
-Chame jogar_lance apenas quando a última mensagem do olheiro pedir para jogar.
+
+Ao testar um lance:
+- simular_lance informa as capturas das pretas sobre uma única casa. Uma lista vazia vale só para essa casa.
+- Mover uma peça pode abrir uma linha contra outra que ficou parada. Confira a peça que se moveu, na casa de destino, e também a dama e as outras peças valiosas, cada uma na casa em que está.
+- Se o olheiro perguntar por uma peça, use como casa_alvo a casa dela depois do lance.
+
+Ao recomendar:
+- Compare o que o lance ganha com o que as pretas podem capturar em resposta. Valores: peão 1, cavalo 3, bispo 3, torre 5, dama 9.
+- Se o lance perde mais do que ganha, teste alternativas, inclusive capturar a peça que faz a ameaça.
+- Afirme apenas o que as ferramentas mostraram e explique em poucas frases.
+
+Chame jogar_lance somente quando a última mensagem do olheiro mandar jogar. Pedir simulação, recomendação ou explicação não autoriza o lance.
 Se uma ferramenta devolver um erro, leia o motivo e corrija o pedido.
 Escreva lances em UCI, como c3e5."""
 
@@ -144,7 +153,7 @@ def descrever(board):
 
 
 def responder(implementacao, modelo, board, historico, mensagem, confirmar, mostrar=lambda *_: None):
-    """Entrega uma mensagem ao ciclo da dupla. Se ele falhar, o histórico volta ao que era."""
+    """Entrega uma mensagem ao ciclo do aluno. Se ele falhar, o histórico volta ao que era."""
     sistema = SystemMessage(f"{INSTRUCOES}\n\nPosição atual:\n{descrever(board)}\nFEN: {board.fen()}")
     ferramentas = montar_ferramentas(implementacao, operacoes_da_mensagem(board, confirmar, mostrar))
     mensagens = [sistema, *historico, HumanMessage(mensagem)]
@@ -169,10 +178,10 @@ class ModeloFalso(BaseChatModel):
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
         if self.ligadas != ["simular_lance", "jogar_lance"]:
-            raise ValueError("Revise o TODO 3: invoque o modelo devolvido por modelo.bind_tools(ferramentas).")
+            raise ValueError("Revise o TODO 5: invoque o modelo devolvido por ligar_ferramentas, que usa bind_tools.")
         passo = len(self.vistas)
         if passo >= len(self.roteiro) and not self.repetir or passo > 50:
-            raise ValueError("Revise o TODO 3: pare quando a resposta não tiver tool_calls ou no limite de passos.")
+            raise ValueError("Revise o TODO 5: pare quando a resposta não tiver tool_calls ou no limite de passos.")
         self.vistas.append(list(messages))
         resposta = self.roteiro[min(passo, len(self.roteiro) - 1)].model_copy(deep=True)
         return ChatResult(generations=[ChatGeneration(message=resposta)])
@@ -182,66 +191,117 @@ def pedir(*chamadas):
     return AIMessage("", tool_calls=[{"name": nome, "args": args, "id": id_} for nome, args, id_ in chamadas])
 
 
-def verificar_ferramenta(implementacao, etapa):
+def ferramentas_de_teste(implementacao):
+    board = chess.Board(CENARIOS["A"])
+    return board, montar_ferramentas(implementacao, operacoes_da_mensagem(board, lambda _: True))
+
+
+def conferir(condicao, texto):
+    if not condicao:
+        raise ValueError(f"Revise o {texto}")
+
+
+def verificar_ferramenta(implementacao, indice, argumentos, esperado):
     board = chess.Board(CENARIOS["A"])
     inicial = board.fen()
-    simular, jogar = implementacao.criar_ferramentas(*operacoes_da_mensagem(board, lambda _: True))
-    etapa_do_todo, ferramenta = (1, simular) if etapa == "simular" else (2, jogar)
-    nome = f"{etapa}_lance"
+    nome = ("simular_lance", "jogar_lance")[indice]
+    ferramenta = implementacao.criar_ferramentas(*operacoes_da_mensagem(board, lambda _: True))[indice]
     if not isinstance(ferramenta, BaseTool) or ferramenta.name != nome:
-        raise NotImplementedError(f"TODO {etapa_do_todo}: exponha {nome} com @tool e uma docstring em prototipo_aluno.py.")
-    if etapa == "simular":
-        resultado = ferramenta.invoke({"lance": "c3e5", "casa_alvo": "d2"})
-        if resultado != {"capturas": ["b4d2"]} or board.fen() != inicial:
-            raise ValueError("Revise o TODO 1: devolva o resultado de simular(lance, casa_alvo).")
-    else:
-        resultado = ferramenta.invoke({"lance": "c3b4"})
-        if not isinstance(resultado, dict) or resultado.get("lances") != ["c3b4", "c5b4"]:
-            raise ValueError("Revise o TODO 2: devolva o resultado de jogar(lance).")
-    print(f"OK: {etapa} em um tabuleiro de teste.")
+        raise NotImplementedError(f"TODO {indice + 1}: exponha {nome} com @tool e uma docstring em prototipo_aluno.py.")
+    resultado = ferramenta.invoke(argumentos)
+    conferir(isinstance(resultado, dict) and resultado.items() >= esperado.items(),
+             f"TODO {indice + 1}: devolva o resultado da operação recebida por criar_ferramentas.")
+    conferir((board.fen() == inicial) == (indice == 0),
+             f"TODO {indice + 1}: simular preserva a partida e jogar muda a partida.")
+    print(f"  O modelo vai ler: {ferramenta.name}({', '.join(ferramenta.args)})")
+    print("    " + ferramenta.description.replace("\n", "\n    "))
+    print(f"  Teste: {argumentos} devolveu {resultado}")
+
+
+def verificar_simular(implementacao):
+    verificar_ferramenta(implementacao, 0, {"lance": "c3e5", "casa_alvo": "d2"}, {"capturas": ["b4d2"]})
+
+
+def verificar_jogar(implementacao):
+    verificar_ferramenta(implementacao, 1, {"lance": "c3b4"}, {"lances": ["c3b4", "c5b4"]})
+
+
+def verificar_ligar(implementacao):
+    board, ferramentas = ferramentas_de_teste(implementacao)
+    inicial = board.fen()
+    modelo = ModeloFalso(vistas=[], roteiro=[pedir(("simular_lance", {"lance": "c3e5", "casa_alvo": "d2"}, "id-1"))])
+    ligado = implementacao.ligar_ferramentas(modelo, ferramentas)
+    conferir(isinstance(ligado, ModeloFalso) and ligado.ligadas == ["simular_lance", "jogar_lance"],
+             "TODO 3: devolva o resultado de modelo.bind_tools(ferramentas). O modelo original não muda.")
+    resposta = ligado.invoke([HumanMessage("Vale pegar a torre?")])
+    conferir(board.fen() == inicial, "TODO 3: ligar as ferramentas não deve executá-las.")
+    print(f"  O modelo pediu, e nada foi executado ainda: {resposta.tool_calls}")
+
+
+def verificar_observar(implementacao):
+    _, ferramentas = ferramentas_de_teste(implementacao)
+    resposta = pedir(("simular_lance", {"lance": "c3e5", "casa_alvo": "d2"}, "id-1"),
+                     ("simular_lance", {"lance": "c3b4", "casa_alvo": "d2"}, "id-2"))
+    observacoes = implementacao.executar_chamadas(resposta, ferramentas)
+    conferir(isinstance(observacoes, list) and len(observacoes) == 2,
+             "TODO 4: devolva uma lista com um resultado para cada item de resposta.tool_calls.")
+    conferir(all(isinstance(item, ToolMessage) for item in observacoes),
+             'TODO 4: passe a chamada inteira a invoke(chamada). Com chamada["args"], não volta uma ToolMessage.')
+    conferir([item.tool_call_id for item in observacoes] == ["id-1", "id-2"]
+             and "b4d2" in observacoes[0].content and "b4d2" not in observacoes[1].content,
+             "TODO 4: execute cada chamada com seus próprios argumentos, na ordem em que o modelo pediu.")
+    for item in observacoes:
+        print(f"  ToolMessage(tool_call_id={item.tool_call_id!r}, content={item.content!r})")
 
 
 def verificar_ciclo(implementacao):
-    """Exercita o TODO 3 com um modelo falso, sem chave e sem rede."""
+    """Exercita o TODO 5 com um modelo falso, sem chave e sem rede."""
     def rodar(roteiro, repetir=False, **limite):
-        board = chess.Board(CENARIOS["A"])
-        ferramentas = montar_ferramentas(implementacao, operacoes_da_mensagem(board, lambda _: True))
+        board, ferramentas = ferramentas_de_teste(implementacao)
         modelo = ModeloFalso(roteiro=roteiro, vistas=[], repetir=repetir)
         mensagens = [SystemMessage("teste"), HumanMessage("teste")]
         resposta = implementacao.executar_ciclo(modelo, mensagens, ferramentas, **limite)
         return board, modelo.vistas, mensagens, resposta
-
-    def conferir(condicao, texto):
-        if not condicao:
-            raise ValueError(f"Revise o TODO 3: {texto}")
 
     def observacoes(mensagens):
         return {m.tool_call_id: str(m.content) for m in mensagens if isinstance(m, ToolMessage)}
 
     teste = {"lance": "c3e5", "casa_alvo": "d2"}
     _, vistas, mensagens, resposta = rodar([AIMessage("Olá!")])
-    conferir(len(vistas) == 1 and resposta == "Olá!", "sem tool_calls, devolva o texto da resposta.")
-    conferir(isinstance(mensagens[-1], AIMessage), "acrescente cada resposta do modelo a mensagens.")
+    conferir(len(vistas) == 1 and resposta == "Olá!", "TODO 5: sem tool_calls, devolva o texto da resposta.")
+    conferir(isinstance(mensagens[-1], AIMessage), "TODO 5: acrescente cada resposta do modelo a mensagens.")
 
     board, vistas, _, resposta = rodar([
         pedir(("simular_lance", teste, "s1")), pedir(("jogar_lance", {"lance": "c3b4"}, "j1")), AIMessage("Joguei c3b4.")])
-    conferir(len(vistas) == 3, "depois de executar as ferramentas, consulte o modelo de novo.")
+    conferir(len(vistas) == 3, "TODO 5: depois de executar as ferramentas, consulte o modelo de novo.")
     conferir(any(isinstance(m, AIMessage) and m.tool_calls for m in vistas[1]),
-             "acrescente a resposta com tool_calls a mensagens antes das observações.")
-    conferir("b4d2" in observacoes(vistas[1]).get("s1", ""), "devolva a observação da simulação ao modelo.")
-    conferir("c5b4" in observacoes(vistas[2]).get("j1", ""), "devolva o resultado da jogada ao modelo.")
-    conferir([m.uci() for m in board.move_stack] == ["c3b4", "c5b4"], "execute cada chamada uma única vez.")
-    conferir(resposta == "Joguei c3b4.", "devolva o texto da última resposta.")
+             "TODO 5: acrescente a resposta com tool_calls a mensagens antes das observações.")
+    conferir("b4d2" in observacoes(vistas[1]).get("s1", ""), "TODO 5: devolva a observação da simulação ao modelo.")
+    conferir("c5b4" in observacoes(vistas[2]).get("j1", ""), "TODO 5: devolva o resultado da jogada ao modelo.")
+    conferir([m.uci() for m in board.move_stack] == ["c3b4", "c5b4"], "TODO 5: execute cada chamada uma única vez.")
+    conferir(resposta == "Joguei c3b4.", "TODO 5: devolva o texto da última resposta.")
 
     _, vistas, _, _ = rodar([
         pedir(("simular_lance", teste, "s1"), ("simular_lance", {"lance": "c3b4", "casa_alvo": "d2"}, "s2")), AIMessage("Pronto.")])
     conferir(len(vistas) == 2 and set(observacoes(vistas[1])) == {"s1", "s2"},
-             "execute todas as tool_calls da resposta antes de consultar o modelo.")
+             "TODO 5: execute todas as tool_calls da resposta antes de consultar o modelo.")
 
     _, vistas, _, resposta = rodar([pedir(("simular_lance", teste, "s1"))], repetir=True, max_passos=3)
     conferir(len(vistas) == 3 and isinstance(resposta, str) and resposta,
-             "consulte o modelo no máximo max_passos vezes e devolva um aviso em texto.")
-    print("OK: ciclo ReAct com modelo falso.")
+             "TODO 5: consulte o modelo no máximo max_passos vezes e devolva um aviso em texto.")
+    print("  Resposta direta, uma ferramenta, duas ferramentas e limite de passos.")
+
+
+VERIFICACOES = {"simular": verificar_simular, "jogar": verificar_jogar, "ligar": verificar_ligar,
+                "observar": verificar_observar, "ciclo": verificar_ciclo}
+
+
+def verificar(implementacao, passo):
+    for nome in VERIFICACOES if passo == "tudo" else [passo]:
+        VERIFICACOES[nome](implementacao)
+        print(f"OK: {nome}")
+    if passo == "tudo":
+        print("Agente completo. Agora converse com ele: uv run --locked prototipo.py --modo aluno --posicao A")
 
 
 def criar_modelo():
@@ -344,7 +404,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--modo", choices=IMPLEMENTACOES, default="referencia")
     parser.add_argument("--posicao", choices=CENARIOS, default="A")
-    parser.add_argument("--verificar", choices=("simular", "jogar", "ciclo"), help="Testa um TODO sem chave e sem rede.")
+    parser.add_argument("--verificar", choices=(*VERIFICACOES, "tudo"), help="Testa um passo do roteiro sem chave e sem rede.")
     parser.add_argument("--comparar", action="store_true", help="MinMax e ReAct decidem pelas brancas em A e B.")
     parser.add_argument("--pedido", default=PEDIDO_PADRAO, help="O que o olheiro pede ao ReAct em --comparar.")
     parser.add_argument("--repeticoes", type=int, choices=range(1, 11), default=3, metavar="1-10",
@@ -352,10 +412,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     implementacao = import_module(IMPLEMENTACOES[args.modo])
     try:
-        if args.verificar == "ciclo":
-            verificar_ciclo(implementacao)
-        elif args.verificar:
-            verificar_ferramenta(implementacao, args.verificar)
+        if args.verificar:
+            verificar(implementacao, args.verificar)
         elif args.comparar:
             from openai import OpenAIError
             try:

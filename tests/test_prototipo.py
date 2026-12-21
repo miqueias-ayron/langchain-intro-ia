@@ -109,7 +109,35 @@ class Verificador(unittest.TestCase):
                 criar_ferramentas=referencia.criar_ferramentas, executar_ciclo=ciclo))
 
     def test_referencia(self):
-        self.verificar(referencia.executar_ciclo)
+        with contextlib.redirect_stdout(io.StringIO()) as saida:
+            prototipo.verificar(referencia, "tudo")
+        self.assertEqual(saida.getvalue().count("OK: "), 5)
+
+    def test_passos_anteriores_apontam_o_todo(self):
+        def com(**trocas):
+            return SimpleNamespace(**{**vars(referencia), **trocas})
+
+        def executar_com_args(resposta, ferramentas):
+            por_nome = {f.name: f for f in ferramentas}
+            return [por_nome[c["name"]].invoke(c["args"]) for c in resposta.tool_calls]
+
+        for passo, implementacao, trecho in (
+            ("simular", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(lambda *_: None, j)), "TODO 1"),
+            ("simular", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(j, s)[::-1]), "TODO 1"),
+            ("jogar", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(s, lambda _: {})), "TODO 2"),
+            ("ligar", com(ligar_ferramentas=lambda modelo, f: modelo), "TODO 3"),
+            ("ligar", com(ligar_ferramentas=lambda modelo, f: modelo.bind_tools(f) and None), "TODO 3"),
+            ("observar", com(executar_chamadas=executar_com_args), "chamada inteira"),
+            ("observar", com(executar_chamadas=lambda r, f: referencia.executar_chamadas(r, f)[:1]), "TODO 4"),
+        ):
+            with self.subTest(passo=passo, trecho=trecho), contextlib.redirect_stdout(io.StringIO()), \
+                    self.assertRaisesRegex((ValueError, NotImplementedError), trecho):
+                prototipo.verificar(implementacao, passo)
+
+    def test_arquivo_do_aluno_comeca_no_todo_1(self):
+        import prototipo_aluno
+        with self.assertRaisesRegex(NotImplementedError, "TODO 1"):
+            prototipo.verificar(prototipo_aluno, "tudo")
 
     def test_aponta_erros_comuns(self):
         def variante(ligar=True, guardar=True, observar=True, primeira=False, limite=True):
