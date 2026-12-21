@@ -2,7 +2,7 @@
 from pathlib import Path
 
 import chess
-from flask import Flask, jsonify, redirect, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory
 from openai import OpenAIError
 
 from conversa import responder
@@ -61,20 +61,16 @@ def criar_app(agente, modelo, posicao, confirmar):
 
     def montar_resposta(testes, jogadas, texto):
         board = estado["partida"].board
-        resposta = {
-            "fen": board.fen(),
-            "movimentos": [movimento.uci() for movimento in board.legal_moves],
-            "reply": texto,
-            "visualizacao": {"testes": testes, "jogadas": jogadas, "explicar": not jogadas},
-        }
-        if jogadas:
-            resposta["fim"] = texto  # O texto aparece depois da animação dos lances.
-        return jsonify(resposta)
+        return jsonify(
+            fen=board.fen(),
+            movimentos=[movimento.uci() for movimento in board.legal_moves],
+            texto=texto,
+            testes=testes,
+            jogadas=jogadas,
+        )
 
     @app.get("/")
     def pagina():
-        if request.args.get("posicao") != posicao:
-            return redirect(f"/?posicao={posicao}")
         comecar()
         return send_from_directory(PASTA, "index.html")
 
@@ -100,7 +96,7 @@ def criar_app(agente, modelo, posicao, confirmar):
         partida.passos = []
         try:
             texto, estado["historico"] = responder(
-                agente, modelo, partida, estado["historico"], request.json["message"])
+                agente, modelo, partida, estado["historico"], request.json["mensagem"])
         except OpenAIError as erro:
             return jsonify(detail=f"A OpenAI não respondeu ({type(erro).__name__}). Confira a chave e a internet."), 503
         except Exception as erro:

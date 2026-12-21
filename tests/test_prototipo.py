@@ -94,25 +94,25 @@ class Janela(unittest.TestCase):
     def test_testes_e_jogada_chegam_a_pagina(self):
         cliente = self.abrir(pedir(pedido("simular_lance", TESTAR_TORRE, "1")),
                              pedir(pedido("jogar_lance", {"lance": "c3b4"}, "2")), AIMessage("**Joguei** c3b4."))
-        dados = cliente.post("/chat", json={"message": "Jogue."}).json
-        teste = dados["visualizacao"]["testes"][0]
+        dados = cliente.post("/chat", json={"mensagem": "Jogue."}).json
+        teste = dados["testes"][0]
         self.assertEqual((teste["alvo"], teste["capturas"][0]["origem"]), ("d2", "b4"))
-        self.assertEqual([j["destino"] for j in dados["visualizacao"]["jogadas"]], ["b4", "b4"])
-        self.assertEqual(dados["visualizacao"]["jogadas"][-1]["fen"], dados["fen"])
-        self.assertEqual(dados["fim"], "Joguei c3b4.")
+        self.assertEqual([j["destino"] for j in dados["jogadas"]], ["b4", "b4"])
+        self.assertEqual(dados["jogadas"][-1]["fen"], dados["fen"])
+        self.assertEqual(dados["texto"], "Joguei c3b4.")
 
     def test_lance_manual_e_recomeco(self):
         cliente = self.abrir()
         inicio = cliente.get("/movimentos").json["fen"]
         self.assertEqual(cliente.post("/lance", json={"lance": "c3d2"}).status_code, 400)
         self.assertNotEqual(cliente.post("/lance", json={"lance": "c3b4"}).json["fen"], inicio)
-        cliente.get("/?posicao=A")
+        cliente.get("/").close()
         self.assertEqual(cliente.get("/movimentos").json["fen"], inicio)
 
     def test_erro_do_aluno_aparece_no_chat(self):
         cliente = janela.criar_app(prototipo_aluno, None, "A", sempre_autorizar).test_client()
         with self.assertLogs("janela", level="ERROR"):
-            resposta = cliente.post("/chat", json={"message": "Oi"})
+            resposta = cliente.post("/chat", json={"mensagem": "Oi"})
         self.assertEqual(resposta.status_code, 500)
         self.assertIn("TODO", resposta.json["detail"])
 

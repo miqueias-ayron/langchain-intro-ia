@@ -7,18 +7,7 @@ const pieces = {
   q:["black-queen","dama preta"], n:["black-knight","cavalo preto"],
   k:["black-king","rei preto"], b:["black-bishop","bispo preto"], r:["black-rook","torre preta"], p:["black-pawn","peão preto"]
 };
-const startingPositions = {
-  A:"6k1/8/5p2/2p1r3/1b6/2B5/3Q4/6K1 w - - 0 1",
-  B:"6k1/4b3/5p2/2p1r3/8/2B5/3Q4/6K1 w - - 0 1",
-  classico:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-};
-const selectedPosition = new URLSearchParams(location.search).get("posicao");
-const position = Object.hasOwn(startingPositions, selectedPosition) ? selectedPosition : "classico";
-const historyMessages = [];
-const playedRounds = [];
-let round = null;
-let scenario = position;
-let fen = startingPositions[position];
+let fen = null;
 const field = document.querySelector("textarea");
 const form = document.querySelector("form");
 const button = form.querySelector("button");
@@ -118,8 +107,7 @@ async function chooseSquare(name) {
   }
   const move = choices.length > 1 ? await choosePromotion(choices) : choices[0];
   if (!move) return;
-  const data = await requestRound("Calculando a resposta das pretas…", "/lance", {fen, lance:move});
-  if (data) historyMessages.push({role:"user",content:`Joguei ${move} no tabuleiro.`},{role:"assistant",content:data.reply});
+  await requestRound("Calculando a resposta das pretas…", "/lance", {lance:move});
 }
 
 function appendMessage(role, text) {
@@ -155,13 +143,6 @@ function moveLine(message, move, description) {
   message.parentElement.scrollTop = message.parentElement.scrollHeight;
 }
 
-function showSimulation(message, simulation) {
-  moveLine(message, simulation.lance, "Lance simulado");
-  for (const capture of simulation.capturas) {
-    moveLine(message, capture, "Captura possível na simulação");
-  }
-}
-
 function showTest(message, test) {
   moveLine(message, test.lance, "Lance testado");
   const line = message.lastElementChild;
@@ -194,32 +175,18 @@ async function playMove(move) {
 }
 
 async function showRound(data) {
-  if (!data.visualizacao) {
-    if (fen !== data.fen) {
-      fen = data.fen;
-      drawBoard();
-    }
-    appendMessage("agent", data.reply);
-    return;
-  }
   const message = appendMessage("agent", "");
-  const {simulacao, recomendacao, jogadas, explicar} = data.visualizacao;
-  for (const test of data.visualizacao.testes ?? []) showTest(message, test);
-  if (simulacao && !recomendacao) showSimulation(message, simulacao);
-  if (recomendacao) moveLine(message, recomendacao, "Lance recomendado");
-  if (recomendacao || explicar) {
-    const explanation = document.createElement("p");
-    explanation.className = "move-explanation";
-    explanation.textContent = data.reply;
-    message.append(explanation);
-    message.parentElement.scrollTop = message.parentElement.scrollHeight;
-  }
-  for (const [index, move] of jogadas.entries()) {
+  for (const test of data.testes) showTest(message, test);
+  for (const [index, move] of data.jogadas.entries()) {
     await new Promise(resolve => setTimeout(resolve, 550));
     await playMove(move);
     moveLine(message, move, index === 0 ? "Lance das brancas" : "Resposta das pretas");
   }
-  if (data.fim) appendMessage("agent", data.fim);
+  const explanation = document.createElement("p");
+  explanation.className = "move-explanation";
+  explanation.textContent = data.texto;
+  message.append(explanation);
+  message.parentElement.scrollTop = message.parentElement.scrollHeight;
 }
 
 function updateInput() {
@@ -235,20 +202,11 @@ async function requestRound(waiting, url, body) {
   updateSquares();
   const pending = appendMessage("status", waiting);
   try {
-    if (location.protocol === "file:") throw new Error("Abra Xadrez.vbs para conversar com o agente.");
     const response = await fetch(url, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Falha ao concluir a rodada.");
     pending.remove();
     await showRound(data);
-    if (data.reiniciou) {
-      scenario = data.cenario;
-      playedRounds.length = 0;
-      historyMessages.length = 0;
-    }
-    if (data.desfez) playedRounds.pop();
-    if (data.retorno) playedRounds.push(data.retorno);
-    round = data.rodada ?? null;
     legal = {fen:data.fen, movimentos:data.movimentos};
     return data;
   } catch (error) {
@@ -287,20 +245,17 @@ form.addEventListener("submit", async event => {
   if (!message || busy) return;
   appendMessage("user", message);
   field.value = "";
-  const data = await requestRound("Consultando o agente…", "/chat", {fen, cenario:scenario, rodada:round,
-    anterior:playedRounds.at(-1), history:historyMessages.slice(-12), message});
-  if (data) historyMessages.push({role:"user",content:message},{role:"assistant",content:data.reply});
-  else if (!field.value) field.value = message;
+  const data = await requestRound("Consultando o agente…", "/chat", {mensagem:message});
+  if (!data && !field.value) field.value = message;
   updateInput();
   field.focus();
 });
 
-async function loadLegalMoves() {
-  if (location.protocol === "file:") return;
-  const response = await fetch("/movimentos?posicao=" + position);
-  if (!response.ok) throw new Error("Não foi possível carregar os lances.");
+async function loadBoard() {
+  const response = await fetch("/movimentos");
+  if (!response.ok) throw new Error("Não foi possível carregar o tabuleiro.");
   legal = await response.json();
-  updateSquares();
+  fen = legal.fen;
+  drawBoard();
 }
-drawBoard();
-loadLegalMoves().catch(error => appendMessage("status", error.message));
+loadBoard().catch(error => appendMessage("status", error.message));
