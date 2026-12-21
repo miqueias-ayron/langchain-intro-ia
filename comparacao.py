@@ -2,7 +2,7 @@
 import chess
 from langchain_core.messages import AIMessage
 
-from conversa import criar_modelo, responder
+from conversa import carregar_modelo, responder
 from tabuleiro import POSICOES, Partida, buscar_com_minmax, descrever_busca
 
 
@@ -35,7 +35,7 @@ def comparar(agente, pedido, repeticoes):
             print(f"  {posicao}  {descrever_busca(busca)}")
 
     print(f"\nReAct · recebe também o pedido “{pedido}” e testa o que escolher")
-    modelo = criar_modelo()
+    modelo = carregar_modelo(agente)
     for posicao in ["A", "B"]:
         for _ in range(repeticoes):
             decisao = decidir_com_react(agente, modelo, posicao, pedido)

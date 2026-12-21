@@ -1,5 +1,32 @@
-"""Solução dos cinco passos do roteiro."""
+"""Solução dos sete passos do roteiro."""
+from langchain.messages import HumanMessage, SystemMessage
 from langchain.tools import tool
+from langchain_openai import ChatOpenAI
+
+INSTRUCOES = """Você joga xadrez de brancas e conversa em português com um olheiro humano.
+
+Ao testar um lance:
+- simular_lance informa as capturas das pretas sobre uma única casa. Uma lista vazia vale só para essa casa.
+- Mover uma peça pode abrir uma linha contra outra que ficou parada. Confira a peça que se moveu, na casa de destino, e também a dama e as outras peças valiosas, cada uma na casa em que está.
+- Se o olheiro perguntar por uma peça, use como casa_alvo a casa dela depois do lance.
+
+Ao recomendar:
+- Compare o que o lance ganha com o que as pretas podem capturar em resposta. Valores: peão 1, cavalo 3, bispo 3, torre 5, dama 9.
+- Se o lance perde mais do que ganha, teste alternativas, inclusive capturar a peça que faz a ameaça.
+- Afirme apenas o que as ferramentas mostraram e explique em poucas frases.
+
+Chame jogar_lance somente quando a última mensagem do olheiro mandar jogar. Pedir simulação, recomendação ou explicação não autoriza o lance.
+Se uma ferramenta devolver um erro, leia o motivo e corrija o pedido.
+Escreva lances em UCI, como c3e5."""
+
+
+def criar_modelo(nome, chave):
+    return ChatOpenAI(model=nome, api_key=chave)
+
+
+def montar_mensagens(posicao, historico, mensagem):
+    sistema = SystemMessage(f"{INSTRUCOES}\n\nPosição atual:\n{posicao}")
+    return [sistema] + historico + [HumanMessage(mensagem)]
 
 
 def criar_ferramentas(simular, jogar):

@@ -103,7 +103,7 @@ class Comparacao(unittest.TestCase):
     def test_saida_completa(self):
         modelo = ModeloFalso([AIMessage("Não sei.")] * 4)
         saida = io.StringIO()
-        with patch.object(comparacao, "criar_modelo", return_value=modelo), contextlib.redirect_stdout(saida):
+        with patch.object(comparacao, "carregar_modelo", return_value=modelo), contextlib.redirect_stdout(saida):
             comparacao.comparar(referencia, "Proteja a dama.", 2)
         self.assertEqual(saida.getvalue().count("não jogou"), 4)
 
@@ -115,10 +115,10 @@ class Verificacoes(unittest.TestCase):
         return saida.getvalue()
 
     def test_referencia_completa(self):
-        self.assertEqual(self.rodar(referencia, "tudo").count("OK: "), 5)
+        self.assertEqual(self.rodar(referencia, "tudo").count("OK: "), 7)
 
     def test_arquivo_do_aluno_comeca_no_todo_1(self):
-        with self.assertRaisesRegex(ValueError, "TODO 1"):
+        with self.assertRaisesRegex(NotImplementedError, "TODO 1"):
             self.rodar(prototipo_aluno, "tudo")
 
     def test_erros_comuns_apontam_o_todo(self):
@@ -145,12 +145,17 @@ class Verificacoes(unittest.TestCase):
 
         self.rodar(ciclo(), "ciclo")
         casos = [
-            ("simular", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(lambda *_: None, j)), "TODO 1"),
-            ("jogar", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(s, lambda _: {})), "TODO 2"),
-            ("ligar", com(ligar_ferramentas=lambda modelo, f: modelo), "TODO 3"),
-            ("ligar", com(ligar_ferramentas=lambda modelo, f: None), "TODO 3"),
+            ("modelo", com(criar_modelo=lambda nome, chave: None), "devolva um ChatOpenAI"),
+            ("modelo", com(criar_modelo=lambda nome, chave: referencia.criar_modelo("outro", chave)), "model=nome"),
+            ("mensagens", com(INSTRUCOES="\n"), "escreva o texto"),
+            ("mensagens", com(montar_mensagens=lambda p, h, m: referencia.montar_mensagens(p, [], m)), "TODO 2"),
+            ("mensagens", com(montar_mensagens=lambda p, h, m: referencia.montar_mensagens("", h, m)), "a posição"),
+            ("simular", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(lambda *_: None, j)), "TODO 3"),
+            ("jogar", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(s, lambda _: {})), "TODO 4"),
+            ("ligar", com(ligar_ferramentas=lambda modelo, f: modelo), "TODO 5"),
+            ("ligar", com(ligar_ferramentas=lambda modelo, f: None), "TODO 5"),
             ("observar", com(executar_chamadas=so_argumentos), "chamada inteira"),
-            ("observar", com(executar_chamadas=lambda r, f: referencia.executar_chamadas(r, f)[:1]), "TODO 4"),
+            ("observar", com(executar_chamadas=lambda r, f: referencia.executar_chamadas(r, f)[:1]), "TODO 6"),
             ("ciclo", ciclo(ligar=False), "ligar_ferramentas"),
             ("ciclo", ciclo(guardar=False), "antes das observações"),
             ("ciclo", ciclo(observar=False), "acrescente as observações"),

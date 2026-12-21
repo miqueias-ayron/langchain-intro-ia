@@ -4,7 +4,7 @@ import argparse
 from openai import OpenAIError
 
 from comparacao import comparar
-from conversa import confirmar_no_terminal, conversar, criar_modelo
+from conversa import carregar_modelo, confirmar_no_terminal, conversar
 from tabuleiro import POSICOES, Partida
 from verificacoes import VERIFICACOES, verificar
 
@@ -14,6 +14,7 @@ def ler_opcoes():
     parser.add_argument("--modo", choices=["referencia", "aluno"], default="referencia")
     parser.add_argument("--posicao", choices=list(POSICOES), default="A")
     parser.add_argument("--verificar", choices=list(VERIFICACOES) + ["tudo"], help="confere um passo do roteiro")
+    parser.add_argument("--perguntar", metavar="TEXTO", help="fala com o modelo puro, sem tabuleiro e sem ferramentas")
     parser.add_argument("--comparar", action="store_true", help="compara MinMax e ReAct em A e B")
     parser.add_argument("--pedido", default="Quero o melhor lance para as brancas.", help="pedido usado em --comparar")
     parser.add_argument("--repeticoes", type=int, default=3, help="execuções do ReAct por posição em --comparar")
@@ -30,11 +31,14 @@ def main():
     try:
         if opcoes.verificar:
             verificar(agente, opcoes.verificar)
+        elif opcoes.perguntar:
+            modelo = carregar_modelo(agente)
+            print(modelo.invoke(opcoes.perguntar).text)
         elif opcoes.comparar:
             comparar(agente, opcoes.pedido, opcoes.repeticoes)
         else:
             partida = Partida(opcoes.posicao, confirmar_no_terminal, mostrar_passos=True)
-            conversar(agente, criar_modelo(), partida)
+            conversar(agente, carregar_modelo(agente), partida)
     except (NotImplementedError, ValueError) as erro:
         raise SystemExit(str(erro))
     except OpenAIError as erro:
