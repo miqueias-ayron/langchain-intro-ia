@@ -8,6 +8,9 @@ from langchain.tools import tool
 
 
 def criar_ferramentas(simular, jogar):
+    # simular e jogar chegam prontas: são funções que consultam e mudam o tabuleiro.
+    # Seu trabalho é apresentá-las ao modelo como ferramentas.
+
     # TODO 1 · simular: dê ao agente um jeito de testar um lance sem jogar.
     # Ponha @tool na função, escreva a docstring que o modelo vai ler
     # e devolva simular(lance, casa_alvo).

@@ -29,16 +29,17 @@ def ligar_ferramentas(modelo, ferramentas):
 
 
 def executar_chamadas(resposta, ferramentas):
-    por_nome = {ferramenta.name: ferramenta for ferramenta in ferramentas}
-    return [por_nome[chamada["name"]].invoke(chamada) for chamada in resposta.tool_calls]
+    ferramentas_por_nome = {ferramenta.name: ferramenta for ferramenta in ferramentas}
+    return [ferramentas_por_nome[chamada["name"]].invoke(chamada) for chamada in resposta.tool_calls]
 
 
 def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
-    agente = ligar_ferramentas(modelo, ferramentas)
+    modelo_com_ferramentas = ligar_ferramentas(modelo, ferramentas)
     for _ in range(max_passos):
-        resposta = agente.invoke(mensagens)
+        resposta = modelo_com_ferramentas.invoke(mensagens)
         mensagens.append(resposta)
         if not resposta.tool_calls:
             return resposta.text
-        mensagens.extend(executar_chamadas(resposta, ferramentas))
+        observacoes = executar_chamadas(resposta, ferramentas)
+        mensagens.extend(observacoes)
     return "Parei no limite de passos sem chegar a uma resposta."
