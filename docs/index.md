@@ -25,7 +25,7 @@ São sete passos curtos e um experimento final. Três participantes dividem o ta
 
 | Quem | O que faz |
 | --- | --- |
-| **Olheiro**: você | Orienta, questiona e autoriza o agente. Também pode intervir: mover as peças brancas ou voltar um lance |
+| **Olheiro**: você | Orienta, questiona e autoriza o agente. Também pode intervir e mover as peças brancas |
 | **Agente**: o que você vai programar | Testa, recomenda e joga de brancas quando você manda |
 | **MinMax**: já pronto | Responde pelas pretas a cada lance, seu ou do agente |
 
@@ -340,7 +340,7 @@ def consultar_estoque(produto: str) -> int:
     * `casa_alvo` é a casa da peça que se quer proteger.
 
     ``` python title="prototipo_aluno.py"
-    def criar_ferramentas(simular, jogar):
+    def criar_ferramentas(simular, jogar, voltar):
         # TODO 3: ponha @tool, escreva a docstring e devolva simular(lance, casa_alvo).
         def simular_lance(lance: str, casa_alvo: str) -> dict:
             ...
@@ -661,8 +661,6 @@ Com a janela aberta depois da conversa com dica:
 
 O modelo não viu os seus cliques. O programa contou a ele, pelas mensagens do passo 2: a `SystemMessage` leva a posição de agora com os lances já feitos, e o histórico ganha uma `HumanMessage` para cada lance seu.
 
-O botão **Voltar lance** desfaz o último lance das brancas e a resposta das pretas, e o agente é avisado do mesmo jeito. Use-o para testar outro caminho a partir da mesma posição.
-
 !!! question "Você sabe explicar?"
 
     O agente se lembrou dos seus lances ou os leu? O que ele responderia se o programa não os escrevesse nas mensagens?
@@ -713,6 +711,49 @@ Um não substitui o outro. Com regras e objetivo bem definidos, a busca é a esc
     * [Biblioteca que implementa o MinMax usado aqui](https://insper.github.io/ai_gym/user_guide/)
     * [Minimax na Wikipédia](https://pt.wikipedia.org/wiki/Minimax)
 
+## Desafio opcional: voltar um lance {#desafio}
+
+Peça ao agente para voltar um lance. Com as duas ferramentas de agora, ele só pode explicar que não consegue. Dê a ele essa capacidade.
+
+O que muda no seu código é pouco: uma ferramenta nova em `criar_ferramentas`. `ligar_ferramentas`, `executar_chamadas` e `executar_ciclo` continuam iguais, porque trabalham com qualquer lista de ferramentas. Essa é a vantagem de separar os passos.
+
+!!! example "Sua vez"
+
+    A função `voltar` já chega pronta e não recebe argumentos. Ela desfaz o último lance das brancas e a resposta das pretas, e devolve a posição que passa a valer.
+
+    1. Crie a ferramenta `voltar_lance`, com `@tool` e uma docstring que diga o que ela faz e quando usar.
+    2. Acrescente a ferramenta no fim do `return`.
+
+    ``` python title="prototipo_aluno.py"
+        # DESAFIO OPCIONAL: crie voltar_lance aqui.
+        ...
+
+        return simular_lance, jogar_lance, voltar_lance
+    ```
+
+### Confira
+
+``` sh title="Terminal"
+uv run --locked prototipo.py --verificar voltar
+```
+
+A última linha deve ser `OK: voltar`. Esta verificação fica fora de `--verificar tudo`.
+
+Depois, abra a janela na posição A, capture a torre com o bispo no tabuleiro e escreva:
+
+> Volte esse lance: perdi a dama. O que você recomenda no lugar? Não jogue.
+
+<figure>
+<img alt="Tabuleiro de volta à posição A. No chat, o olheiro capturou a torre e perdeu a dama, pediu para voltar, e o agente desfez a jogada, testou alternativas e recomendou outro lance." height="1020" loading="lazy" src="imagens/voltar.png" width="1650"/>
+<figcaption>Não há botão para voltar. O agente leu o pedido, decidiu usar a ferramenta e recomendou a partir da posição restaurada.</figcaption>
+</figure>
+
+Tente também pedidos menos diretos, como “me arrependi”, e perguntas que não pedem volta, como “esse lance foi bom?”. O agente decide sozinho se usa a ferramenta. Não há confirmação aqui, então a sua docstring é o que orienta essa decisão.
+
+!!! question "Você sabe explicar?"
+
+    Um botão voltaria o lance sempre que alguém clicasse. O que você ganha e o que perde ao deixar o agente decidir?
+
 ## O que entregar {#entrega}
 
 1. O link do seu fork, com `prototipo_aluno.py` completo e as sete verificações em OK. Confira se a chave não está em nenhum arquivo enviado.
@@ -724,6 +765,8 @@ Um não substitui o outro. Com regras e objetivo bem definidos, a busca é a esc
     * Que observação fez o agente agir de forma diferente em A e em B?
     * Quem escolhe o próximo passo no ReAct? E no MinMax? O que você mudaria no código de cada um para mudar a decisão?
     * Em A, o MinMax muda de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?
+
+Se fez o desafio, inclua a conversa em que o agente voltou um lance.
 
 ### Se sobrar tempo
 

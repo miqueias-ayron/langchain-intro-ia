@@ -4,7 +4,7 @@
 
 | Papel | Quem |
 |---|---|
-| Olheiro: orienta, questiona e autoriza o agente; também pode intervir: mover as brancas ou voltar um lance | Você |
+| Olheiro: orienta, questiona e autoriza o agente; também pode intervir e mover as brancas | Você |
 | Brancas: testa, recomenda e joga | O agente ReAct que você vai programar |
 | Pretas: respondem a cada lance, seu ou do agente | MinMax, já pronto |
 
@@ -155,7 +155,7 @@ def consultar_estoque(produto: str) -> int:
     return {"caneta": 12}.get(produto, 0)
 ```
 
-As funções `simular` e `jogar` já chegam prontas em `criar_ferramentas`. Você só precisa chamá-las dentro das ferramentas.
+As funções `simular` e `jogar` já chegam prontas em `criar_ferramentas`. `voltar` também, mas só será usada no desafio opcional. Você só precisa chamá-las dentro das ferramentas.
 
 **Implemente** `simular_lance`: ponha `@tool`, escreva a docstring e devolva `simular(lance, casa_alvo)`. A docstring deve dizer três coisas: que a partida não muda, o que é devolvido e que `casa_alvo` é a casa da peça a proteger.
 
@@ -280,7 +280,7 @@ Responda `s` quando o programa pedir autorização e copie as conversas. Depois 
 
 > O que mudou na partida desde a sua última recomendação? Qual lance você recomenda agora? Não jogue.
 
-O agente deve contar os lances que você fez e recomendar a partir de uma posição que ele não construiu. Ele não viu os cliques: o programa escreveu a nova posição na `SystemMessage` e cada lance seu no histórico, as mesmas mensagens do passo 2. O botão **Voltar lance** desfaz o último lance das brancas e a resposta das pretas, e também avisa o agente.
+O agente deve contar os lances que você fez e recomendar a partir de uma posição que ele não construiu. Ele não viu os cliques: o programa escreveu a nova posição na `SystemMessage` e cada lance seu no histórico, as mesmas mensagens do passo 2.
 
 Agora volte à tabela. Se ele só acerta com a dica, quem percebeu o perigo foi você, e não o agente. É isso que as instruções podem melhorar.
 
@@ -320,3 +320,15 @@ uv run --locked prototipo.py --comparar
 **Se sobrar tempo:** rode `--comparar --pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função de `apoio/tabuleiro.py` seria preciso reescrever para ele levar o pedido em conta?
 
 Para saber mais: [ChatOpenAI](https://docs.langchain.com/oss/python/integrations/chat/openai) · [ferramentas](https://docs.langchain.com/oss/python/langchain/tools) · [modelos e `bind_tools`](https://docs.langchain.com/oss/python/langchain/models) · [mensagens](https://docs.langchain.com/oss/python/langchain/messages)
+
+## Desafio opcional: voltar um lance
+
+**Por quê:** com mais uma ferramenta, o agente ganha uma ação nova sem que os passos 5, 6 e 7 mudem.
+
+**Implemente** `voltar_lance` dentro de `criar_ferramentas`, com `@tool`, docstring e `voltar()`. Ela não recebe argumentos e entra no fim do `return`.
+
+**Confira** com `--verificar voltar`, que fica fora de `--verificar tudo`. Depois, abra a janela, capture a torre com o bispo no tabuleiro e peça:
+
+> Volte esse lance: perdi a dama. O que você recomenda no lugar? Não jogue.
+
+O agente decide sozinho se usa a ferramenta, sem confirmação. O que você ganharia e perderia se fosse um botão?

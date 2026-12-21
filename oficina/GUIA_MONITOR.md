@@ -61,7 +61,11 @@ Na janela, o aluno pode mover as brancas sem passar pelo agente. O programa cont
 
 Isso rende uma boa discussão sobre memória. Em um teste em que os lances manuais não entravam no histórico, o agente recebia a posição nova e mesmo assim respondeu “nada mudou” nas 4 conversas. Com os lances nas mensagens, descreveu as mudanças e recomendou a partir da posição certa nas 8. Pergunte: “O modelo se lembrou ou leu?”.
 
-O botão **Voltar lance** segue a mesma ideia: desfaz o lance e acrescenta um aviso ao histórico. As mensagens antigas continuam lá, então é o aviso que diz ao modelo que aqueles lances não valem mais. Desfazer é um botão do olheiro, e não uma ferramenta do agente.
+### Desafio opcional: `voltar_lance`
+
+É para quem terminar antes. O aluno cria uma terceira ferramenta, e o resto do código dele não muda: `bind_tools`, a execução e o ciclo aceitam qualquer lista. Sem o desafio, o agente explica que não consegue voltar lances, e isso está certo.
+
+Não há confirmação, de propósito: quem decide é o agente, orientado pela docstring. Em um teste com a solução, ele usou a ferramenta nos 6 pedidos para voltar, inclusive “me arrependi do último lance”, e não a usou em 2 perguntas comuns. “Voltar dois lances” é ambíguo: ele pode desfazer uma jogada completa, das brancas e das pretas, ou duas.
 
 ## Comparação com a busca
 

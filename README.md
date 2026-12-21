@@ -56,7 +56,9 @@ O agente deve perceber que `c3e5` ganha a torre e perde a dama, recomendar outro
 
 `O que mudou na partida desde a sua última recomendação? Qual lance você recomenda agora? Não jogue.`
 
-O agente deve contar os lances que você fez e recomendar a partir da posição atual. O botão **Voltar lance** desfaz a última jogada, e o agente também fica sabendo.
+O agente deve contar os lances que você fez e recomendar a partir da posição atual.
+
+**7. Peça para voltar.** Escreva `Volte esse lance e recomende outro. Não jogue.` O agente decide usar a ferramenta `voltar_lance`, que é o desafio opcional dos alunos.
 
 Repita com `--posicao B`. Nela o bispo preto está em outra casa, a dama não corre risco e pegar a torre é o melhor lance.
 
@@ -166,6 +168,21 @@ def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
 ```
 
 **Por quê:** é aqui que o programa vira agente. O modelo lê cada observação e decide de novo, até responder ou chegar ao limite. É o que os [agentes prontos do LangChain](https://docs.langchain.com/oss/python/langchain/agents) fazem por dentro, segundo o [artigo do ReAct](https://arxiv.org/abs/2210.03629).
+
+### Desafio opcional: voltar um lance
+
+```python
+    @tool
+    def voltar_lance() -> dict:
+        """Desfaz o último lance das brancas na partida real e a resposta das pretas.
+
+        Devolve os lances desfeitos e a posição que passa a valer.
+        Use somente quando o olheiro pedir para voltar ou desfazer. Cada uso volta uma jogada.
+        """
+        return voltar()
+```
+
+**Por quê:** com mais uma ferramenta na lista, o agente ganha uma ação nova, e os passos 5, 6 e 7 não mudam. Não há confirmação: o agente decide se usa, orientado pela docstring. Confira com `uv run --locked solucao.py --verificar voltar`.
 
 ## Materiais
 
