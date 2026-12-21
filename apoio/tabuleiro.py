@@ -141,6 +141,15 @@ class Partida:
         lances.append(busca["lance"])
         return lances, busca
 
+    def voltar(self):
+        """Desfaz o último lance das brancas e a resposta das pretas, se houve. Devolve os lances desfeitos."""
+        if not self.board.move_stack:
+            return []
+        quantidade = 2 if self.board.turn == chess.WHITE else 1  # Sem resposta das pretas, a partida acabou no lance branco.
+        desfeitos = [self.board.pop().uci() for _ in range(quantidade)]
+        desfeitos.reverse()
+        return desfeitos
+
     def procurar_lance(self, lance):
         for movimento in self.board.legal_moves:
             if movimento.uci() == lance:

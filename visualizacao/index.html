@@ -13,6 +13,7 @@
     <div id="board" role="group" aria-label="Tabuleiro de xadrez"></div>
     <section class="chat" aria-label="Chat com o agente ReAct">
       <div id="messages" role="log" aria-label="Conversa" aria-live="polite" tabindex="0"></div>
+      <button id="undo" type="button" title="Desfaz o último lance das brancas e a resposta das pretas" disabled>Voltar lance</button>
       <form>
         <textarea rows="1" maxlength="3000" required aria-label="Orientação ao agente" placeholder="Oriente o agente…"></textarea>
         <button type="submit" aria-label="Enviar orientação" title="Enviar (Enter)" disabled>

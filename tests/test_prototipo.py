@@ -122,6 +122,26 @@ class Janela(unittest.TestCase):
         self.assertIn("Joguei c3b4", aviso.content)
         self.assertIn("c5b4", aviso.content)
 
+    def test_agente_fica_sabendo_que_o_lance_voltou(self):
+        modelo = ModeloFalso([pedir(pedido("jogar_lance", {"lance": "c3b4"}, "1")), AIMessage("Joguei c3b4."), AIMessage("Voltou.")])
+        cliente = janela.criar_app(referencia, modelo, "A", sempre_autorizar).test_client()
+        inicio = cliente.get("/movimentos").json["fen"]
+        self.assertEqual(cliente.post("/voltar", json={}).status_code, 400)
+        self.assertTrue(cliente.post("/chat", json={"mensagem": "Jogue."}).json["pode_voltar"])
+        dados = cliente.post("/voltar", json={}).json
+        self.assertEqual((dados["fen"], dados["pode_voltar"]), (inicio, False))
+        cliente.post("/chat", json={"mensagem": "E agora?"})
+        consulta = modelo.consultas[-1]
+        self.assertIn("Nenhum lance foi feito ainda", consulta[0].content)
+        self.assertIn("Foram desfeitos: c3b4, c5b4.", consulta[-2].content)
+
+    def test_voltar_depois_do_afogamento_desfaz_so_o_lance_branco(self):
+        inicio = "1Q6/8/k7/8/8/2K5/8/8 w - - 0 1"
+        with patch.dict(POSICOES, {"A": inicio}):
+            partida = Partida("A", sempre_autorizar)
+        partida.mover(partida.procurar_lance("c3b4"))
+        self.assertEqual((partida.voltar(), partida.board.fen()), (["c3b4"], inicio))
+
     def test_fim_da_partida_chega_a_pagina_e_ao_agente(self):
         modelo = ModeloFalso([AIMessage("Empatou.")])
         with patch.dict(POSICOES, {"A": "1Q6/8/k7/8/8/2K5/8/8 w - - 0 1"}):

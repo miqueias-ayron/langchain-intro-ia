@@ -58,6 +58,13 @@ def relatar_lance_manual(lances):
     return HumanMessage(texto + " A posição mudou: o que foi dito antes valia para a posição anterior.")
 
 
+def relatar_volta(desfeitos):
+    """Conta ao agente que o olheiro desfez lances que podem aparecer no histórico."""
+    return HumanMessage(
+        f"Voltei o último lance no tabuleiro. Foram desfeitos: {', '.join(desfeitos)}. "
+        "Esses lances não valem mais, e a partida está de novo na posição anterior a eles.")
+
+
 def criar_app(agente, modelo, posicao, confirmar):
     app = Flask(__name__, static_folder=None)
     estado = {}
@@ -77,6 +84,7 @@ def criar_app(agente, modelo, posicao, confirmar):
             testes=testes,
             jogadas=jogadas,
             fim=descrever_fim(board),
+            pode_voltar=bool(board.move_stack),
         )
 
     @app.get("/")
@@ -134,6 +142,14 @@ def criar_app(agente, modelo, posicao, confirmar):
         lances, _ = partida.mover(movimento)
         estado["historico"] = estado["historico"] + [relatar_lance_manual(lances)]
         return montar_resposta([], descrever_jogadas(board, lances), f"Você jogou {lances[0]}.")
+
+    @app.post("/voltar")
+    def voltar():
+        desfeitos = estado["partida"].voltar()
+        if not desfeitos:
+            return jsonify(detail="Ainda não há lance para voltar."), 400
+        estado["historico"] = estado["historico"] + [relatar_volta(desfeitos)]
+        return montar_resposta([], [], f"Você voltou: {', '.join(desfeitos)}.")
 
     return app
 
