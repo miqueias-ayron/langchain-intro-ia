@@ -14,14 +14,20 @@
 <img alt="" class="peao" src="imagens/peao.svg"/>
 </nav>
 
-Seu bispo pode capturar uma torre. Parece ótimo, mas a dama talvez fique exposta. Nesta atividade individual, você programa um agente com LangChain que testa o lance antes de jogar, explica o que recomenda e só age quando você manda.
+Seu bispo pode capturar uma torre. Parece ótimo, mas a dama talvez fique exposta. Nesta atividade individual, você programa um agente com LangChain que testa o lance antes de jogar, explica o que recomenda e só age quando você manda. Você também pode mover as peças, e ele continua a partir da nova posição.
 
 <figure>
 <img alt="Tabuleiro à esquerda e chat à direita. O agente testou o bispo de c3 capturando em e5, olhou a casa d2 e avisou que o bispo preto de b4 pode capturar a dama." height="1020" src="imagens/simulacao-a.png" width="1650"/>
 <figcaption>O agente pronto, na janela do projeto. Ele testou o lance em uma cópia do tabuleiro e descobriu que a dama cairia.</figcaption>
 </figure>
 
-São sete passos curtos e um experimento final. Você é o **olheiro**: dá a dica, questiona e autoriza. O **agente** joga de brancas. As pretas usam **MinMax**, que já está pronto.
+São sete passos curtos e um experimento final. Três participantes dividem o tabuleiro:
+
+| Quem | O que faz |
+| --- | --- |
+| **Olheiro**: você | Orienta, questiona e autoriza o agente. Também pode intervir e mover as peças brancas |
+| **Agente**: o que você vai programar | Testa, recomenda e joga de brancas quando você manda |
+| **MinMax**: já pronto | Responde pelas pretas a cada lance, seu ou do agente |
 
 ## Objetivos desta aula {#objetivos}
 
@@ -35,7 +41,8 @@ Ao final desta aula, você deverá saber responder às seguintes perguntas:
 E realizar as seguintes atividades:
 
 * implementar, em sete passos, um agente que testa lances de xadrez antes de jogar;
-* comparar o comportamento dele em duas posições quase iguais, e;
+* comparar o comportamento dele em duas posições quase iguais;
+* intervir na partida e ver o agente raciocinar sobre uma posição que ele não construiu, e;
 * melhorar as instruções do agente a partir do que ele observou.
 
 ## Contexto {#contexto}
@@ -70,7 +77,8 @@ E o agente funciona bem quando:
 
 * simular e recomendar não mudam o tabuleiro;
 * a explicação usa o que a ferramenta mostrou;
-* um lance só acontece depois que você manda jogar e confirma.
+* ele só joga depois que você manda e confirma;
+* depois de um lance seu no tabuleiro, ele recomenda a partir da nova posição.
 
 ## Prepare o ambiente {#preparar}
 
@@ -635,6 +643,28 @@ Repita com `--posicao B` e preencha:
 | B | sem dica |  |  |  |  |
 | B | com dica |  |  |  |  |
 
+### Intervenha na partida
+
+O olheiro não só instrui: ele também pode jogar. Na janela, clique em uma peça branca e depois na casa de destino. O lance vale na hora, sem passar pelo agente, e o MinMax responde. A partida chega assim a uma posição que o agente não ajudou a construir.
+
+Com a janela aberta depois da conversa com dica:
+
+1. Faça um ou dois lances das brancas no tabuleiro.
+2. Escreva no chat:
+
+> O que mudou na partida desde a sua última recomendação? Qual lance você recomenda agora? Não jogue.
+
+<figure>
+<img alt="Tabuleiro depois dos lances do olheiro, com a dama branca em d3 e a torre preta em a5. No chat, o agente descreve o que mudou, testa cinco lances e recomenda d3d8." height="1020" loading="lazy" src="imagens/intervencao.png" width="1650"/>
+<figcaption>O olheiro fez dois lances no tabuleiro. O agente contou o que mudou e recomendou a partir da nova posição.</figcaption>
+</figure>
+
+O modelo não viu os seus cliques. O programa contou a ele, pelas mensagens do passo 2: a `SystemMessage` leva a posição de agora com os lances já feitos, e o histórico ganha uma `HumanMessage` para cada lance seu.
+
+!!! question "Você sabe explicar?"
+
+    O agente se lembrou dos seus lances ou os leu? O que ele responderia se o programa não os escrevesse nas mensagens?
+
 ### Se o agente errar
 
 O sinal de problema é jogar `c3e5` em A e perder a dama. Mais de um lance é bom em A, então não procure um único certo. Se ele só acerta com a dica, quem percebeu o perigo foi você. Procure a causa no chat:
@@ -645,6 +675,7 @@ O sinal de problema é jogar `c3e5` em A e perder a dama. Mais de um lance é bo
 | Testou `c3e5`, mas não olhou a casa da dama | `INSTRUCOES` ou a docstring de `simular_lance` |
 | Viu a captura em d2 e recomendou `c3e5` mesmo assim | `INSTRUCOES`: como comparar ganho e perda |
 | Tentou jogar sem você mandar | `INSTRUCOES` ou a docstring de `jogar_lance` |
+| Ignorou os lances que você fez no tabuleiro | `montar_mensagens`: a posição e o histórico precisam estar na lista |
 
 Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora em A que estraga B não serve. O modelo varia, então repita antes de concluir.
 
@@ -683,7 +714,7 @@ Um não substitui o outro. Com regras e objetivo bem definidos, a busca é a esc
 ## O que entregar {#entrega}
 
 1. O link do seu fork, com `prototipo_aluno.py` completo e as sete verificações em OK. Confira se a chave não está em nenhum arquivo enviado.
-2. As conversas em A e B, com e sem dica.
+2. As conversas em A e B, com e sem dica, e uma em que você interveio no tabuleiro.
 3. A tabela do experimento preenchida.
 4. Um parágrafo para cada pergunta:
 

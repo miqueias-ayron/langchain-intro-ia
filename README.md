@@ -1,6 +1,6 @@
-# Agente de xadrez com LangChain: material do professor
+# Agente de Xadrez com LangChain: Material do Professor
 
-Atividade individual em que o aluno programa um agente ReAct com LangChain. O agente joga de brancas, testa lances antes de jogar e só age quando o aluno manda. As pretas usam o MinMax da `aigyminsper`, e no fim o aluno compara as duas formas de decidir.
+Atividade individual em que o aluno programa um agente ReAct com LangChain. O agente joga de brancas, testa lances antes de jogar e só age quando o aluno manda. O aluno é o olheiro: orienta e autoriza, mas também pode intervir e mover as brancas no tabuleiro. O agente percebe a mudança e recomenda a partir da nova posição, mesmo sem ter participado dela. As pretas usam o MinMax da `aigyminsper`, e no fim o aluno compara as duas formas de decidir.
 
 ![Tabuleiro à esquerda e chat à direita. O agente testou o bispo capturando a torre e avisou que a dama ficaria exposta.](docs/imagens/simulacao-a.png)
 
@@ -51,6 +51,12 @@ Se a janela não abrir, tire `--janela` e converse pelo terminal.
 3. `Pode jogar o lance que você recomenda.`
 
 O agente deve perceber que `c3e5` ganha a torre e perde a dama, recomendar outro lance e pedir a sua autorização antes de jogar. O texto e o lance podem variar.
+
+**6. Intervenha na partida.** Clique em uma peça branca e depois na casa de destino. O MinMax responde. Então pergunte:
+
+`O que mudou na partida desde a sua última recomendação? Qual lance você recomenda agora? Não jogue.`
+
+O agente deve contar os lances que você fez e recomendar a partir da posição atual.
 
 Repita com `--posicao B`. Nela o bispo preto está em outra casa, a dama não corre risco e pegar a torre é o melhor lance.
 
@@ -167,8 +173,8 @@ def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
 |---|---|
 | Alunos: guia passo a passo | [Página da atividade](https://miqueias-ayron.github.io/langchain-intro-ia/) |
 | Alunos: código inicial para fork, sem a solução | [langchain-intro-ia-aluno](https://github.com/miqueias-ayron/langchain-intro-ia-aluno) |
-| Professor: roteiro com tempos | [oficina/roteiro.md](oficina/roteiro.md) |
-| Professor: resultados esperados e avaliação | [oficina/guia_monitor.md](oficina/guia_monitor.md) |
+| Professor: roteiro com tempos | [oficina/ROTEIRO.md](oficina/ROTEIRO.md) |
+| Professor: resultados esperados e avaliação | [oficina/GUIA_MONITOR.md](oficina/GUIA_MONITOR.md) |
 
 ## Arquivos
 

@@ -1,12 +1,12 @@
 # Vale a pena pegar a torre?
 
-**Atividade individual · cerca de 120 minutos.** Você vai programar um agente que joga xadrez de brancas. Ele testa lances antes de jogar, explica o que recomenda e só age na partida quando você manda.
+**Atividade individual · cerca de 120 minutos.** Você vai programar um agente que joga xadrez de brancas. Ele testa lances antes de jogar, explica o que recomenda e só age na partida quando você manda. Você também pode mover as peças, e ele continua a partir da nova posição.
 
 | Papel | Quem |
 |---|---|
-| Olheiro: dá a dica, questiona e autoriza | Você |
+| Olheiro: orienta, questiona e autoriza o agente; também pode intervir e mover as brancas | Você |
 | Brancas: testa, recomenda e joga | O agente ReAct que você vai programar |
-| Pretas: respondem a cada lance | MinMax, já pronto |
+| Pretas: respondem a cada lance, seu ou do agente | MinMax, já pronto |
 
 ## O que você vai implementar
 
@@ -42,11 +42,12 @@ você> Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaça
 agente> Simulação de c3e5: a dama em d2 fica ameaçada; as pretas podem capturá-la com b4d2.
 ```
 
-Três sinais mostram que ele está certo:
+Quatro sinais mostram que ele está certo:
 
 - simular e recomendar **não mudam** o tabuleiro;
 - a explicação usa o que apareceu em **observação**;
-- um lance só acontece depois que você manda jogar e responde `s` à confirmação.
+- ele só joga depois que você manda e confirma;
+- depois de um lance seu no tabuleiro, ele recomenda a partir da nova posição.
 
 ## Veja o resultado pronto · 0–10 min
 
@@ -275,7 +276,13 @@ Responda `s` quando o programa pedir autorização e copie as conversas. Depois 
 | B | sem dica | | | | |
 | B | com dica | | | | |
 
-Se ele só acerta com a dica, quem percebeu o perigo foi você, e não o agente. É isso que as instruções podem melhorar.
+**Intervenha na partida.** O olheiro também pode jogar. Rode com `--janela` e, depois da conversa com dica, faça um ou dois lances das brancas: clique na peça e depois na casa de destino. O MinMax responde. Então pergunte:
+
+> O que mudou na partida desde a sua última recomendação? Qual lance você recomenda agora? Não jogue.
+
+O agente deve contar os lances que você fez e recomendar a partir de uma posição que ele não construiu. Ele não viu os cliques: o programa escreveu a nova posição na `SystemMessage` e cada lance seu no histórico, as mesmas mensagens do passo 2.
+
+Agora volte à tabela. Se ele só acerta com a dica, quem percebeu o perigo foi você, e não o agente. É isso que as instruções podem melhorar.
 
 O sinal de problema é o agente jogar `c3e5` em A e perder a dama. Mais de um lance é bom em A, então não procure um único certo. Leia as linhas **ação** e **observação** para achar a causa:
 
@@ -285,6 +292,7 @@ O sinal de problema é o agente jogar `c3e5` em A e perder a dama. Mais de um la
 | Testou `c3e5`, mas não olhou a casa da dama | `INSTRUCOES` ou a docstring de `simular_lance` |
 | Viu `b4d2` e recomendou `c3e5` mesmo assim | `INSTRUCOES`: como comparar ganho e perda |
 | Tentou jogar sem você mandar | `INSTRUCOES` ou a docstring de `jogar_lance` |
+| Ignorou os lances que você fez no tabuleiro | `montar_mensagens`: a posição e o histórico precisam estar na lista |
 
 Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora em A que estraga B não serve. O modelo varia, então repita antes de concluir.
 
@@ -301,7 +309,7 @@ uv run --locked prototipo.py --comparar
 **Entregue:**
 
 1. o link do seu fork, com `prototipo_aluno.py` completo e as sete verificações em `OK`;
-2. as conversas em A e B, com e sem dica;
+2. as conversas em A e B, com e sem dica, e uma em que você interveio no tabuleiro;
 3. a tabela preenchida;
 4. respostas curtas, de um parágrafo cada:
    - O que você mudou nas instruções ou nas docstrings, e que efeito isso teve? Se não mudou nada, que regra fez diferença?

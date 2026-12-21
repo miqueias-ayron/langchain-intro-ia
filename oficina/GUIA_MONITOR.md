@@ -1,8 +1,10 @@
-# Guia do monitor
+# Guia do Monitor
 
-A atividade é **individual**. O aluno é o olheiro e programa o agente das brancas em [prototipo_aluno.py](../prototipo_aluno.py), seguindo o [roteiro](roteiro.md). As pretas usam MinMax. A [solução](../referencia/prototipo_resolvido.py) tem as mesmas sete partes.
+- A atividade é **individual**. 
+- O aluno é o olheiro: orienta, questiona e autoriza o agente, e também pode intervir, movendo as brancas na janela. Ele programa o agente das brancas em [prototipo_aluno.py](../prototipo_aluno.py), seguindo o [roteiro](ROTEIRO.md).
+- As pretas usam MinMax. A [solução](../referencia/prototipo_resolvido.py) tem as mesmas sete partes.
 
-## Antes da aula
+## Requisitos
 
 Cada máquina precisa de Python 3.11 ou superior, uv e internet. Crie o `.env` a partir de `.env.example` e preencha `OPENAI_KEY`. Defina um limite de gasto para a chave usada na aula. `OPENAI_MODEL` troca o modelo; se mudar, repita A e B.
 
@@ -12,7 +14,8 @@ uv run --locked solucao.py --verificar tudo
 uv run --locked solucao.py --posicao A --janela
 ```
 
-Os alunos fazem fork de [langchain-intro-ia-aluno](https://github.com/miqueias-ayron/langchain-intro-ia-aluno), que não tem a solução nem este guia. `solucao.py` existe só neste repositório e aceita os mesmos comandos de `prototipo.py`.
+- Os alunos fazem fork de [langchain-intro-ia-aluno](https://github.com/miqueias-ayron/langchain-intro-ia-aluno), que não tem a solução nem este guia. 
+- `solucao.py` existe só neste repositório e aceita os mesmos comandos de `prototipo.py`.
 
 O primeiro teste não usa chave. As verificações dos sete passos também não: a chave só é necessária na demonstração, no `--perguntar` do passo 1, no experimento e na comparação. Se a internet falhar, a implementação pode continuar.
 
@@ -52,6 +55,12 @@ Não entregue o texto da solução. Pergunte: “O que ele observou? Que regra g
 
 Mesmo com boas instruções, o agente pode tentar jogar antes da hora. A confirmação no terminal existe para isso e rende uma boa discussão sobre instrução e garantia.
 
+### Lances manuais do olheiro
+
+Na janela, o aluno pode mover as brancas sem passar pelo agente. O programa conta isso ao modelo de duas formas: a posição enviada em cada consulta traz os lances já feitos, e cada lance manual entra no histórico como `HumanMessage`.
+
+Isso rende uma boa discussão sobre memória. Em um teste em que os lances manuais não entravam no histórico, o agente recebia a posição nova e mesmo assim respondeu “nada mudou” nas 4 conversas. Com os lances nas mensagens, descreveu as mudanças e recomendou a partir da posição certa nas 8. Pergunte: “O modelo se lembrou ou leu?”.
+
 ## Comparação com a busca
 
 `uv run --locked solucao.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas. No roteiro, quem projeta é você: isso economiza tempo e consultas.
@@ -85,6 +94,7 @@ Evite a conclusão de que o ReAct é a versão moderna da busca. Em xadrez, com 
 - **Código:** `--verificar tudo` mostra sete linhas `OK`.
 - **Controle:** nas duas primeiras mensagens, o tabuleiro não mudou.
 - **Evidência:** a justificativa do aluno cita uma observação que aparece na conversa.
+- **Intervenção:** depois de um lance manual, o agente recomenda a partir da nova posição, e o aluno explica como ele soube.
 - **Melhoria:** ele liga uma mudança nas instruções ou docstrings ao efeito visto em A e B.
 - **Conceito:** ele explica que no ReAct o modelo escolhe o próximo passo e que no MinMax o algoritmo percorre todos os sucessores.
 

@@ -1,4 +1,5 @@
-"""Seu agente. Complete os sete TODOs na ordem, seguindo oficina/roteiro.md.
+"""Seu agente. Complete os sete TODOs na ordem, seguindo o guia:
+https://miqueias-ayron.github.io/langchain-intro-ia/
 
 Depois de cada um, confira só aquele passo (não usa chave nem internet):
     uv run --locked prototipo.py --verificar modelo
