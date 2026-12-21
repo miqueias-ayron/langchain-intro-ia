@@ -4,11 +4,11 @@ import argparse
 from openai import OpenAIError
 
 import prototipo_aluno
-from comparacao import comparar
-from conversa import carregar_modelo, confirmar_no_terminal, conversar
-from janela import abrir_janela
-from tabuleiro import POSICOES, Partida
-from verificacoes import VERIFICACOES, verificar
+from apoio.comparacao import comparar
+from apoio.conversa import carregar_modelo, confirmar_no_terminal, conversar
+from apoio.tabuleiro import POSICOES, Partida
+from apoio.verificacoes import VERIFICACOES, verificar
+from visualizacao.janela import abrir_janela
 
 
 def ler_opcoes():

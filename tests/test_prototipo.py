@@ -11,13 +11,13 @@ import chess
 from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import comparacao
-import janela
+from apoio import comparacao
+from visualizacao import janela
 import prototipo_aluno
-from conversa import responder
+from apoio.conversa import responder
 from referencia import prototipo_resolvido as referencia
-from tabuleiro import POSICOES, Partida, buscar_com_minmax
-from verificacoes import TESTAR_TORRE, ModeloFalso, pedido, sempre_autorizar, verificar
+from apoio.tabuleiro import POSICOES, Partida, buscar_com_minmax
+from apoio.verificacoes import TESTAR_TORRE, ModeloFalso, pedido, sempre_autorizar, verificar
 
 
 def nunca_autorizar(lance):
@@ -111,7 +111,7 @@ class Janela(unittest.TestCase):
 
     def test_erro_do_aluno_aparece_no_chat(self):
         cliente = janela.criar_app(prototipo_aluno, None, "A", sempre_autorizar).test_client()
-        with self.assertLogs("janela", level="ERROR"):
+        with self.assertLogs("visualizacao.janela", level="ERROR"):
             resposta = cliente.post("/chat", json={"mensagem": "Oi"})
         self.assertEqual(resposta.status_code, 500)
         self.assertIn("TODO", resposta.json["detail"])

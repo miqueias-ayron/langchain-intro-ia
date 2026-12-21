@@ -5,8 +5,8 @@ import chess
 from flask import Flask, jsonify, request, send_from_directory
 from openai import OpenAIError
 
-from conversa import responder
-from tabuleiro import Partida
+from apoio.conversa import responder
+from apoio.tabuleiro import Partida
 
 PASTA = Path(__file__).resolve().parent
 ARQUIVOS = ["visualizacao.css", "visualizacao.js"]

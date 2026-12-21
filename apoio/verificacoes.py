@@ -3,8 +3,8 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
 
-from conversa import montar_ferramentas
-from tabuleiro import Partida
+from apoio.conversa import montar_ferramentas
+from apoio.tabuleiro import Partida
 
 TESTAR_TORRE = {"lance": "c3e5", "casa_alvo": "d2"}
 TESTAR_BISPO = {"lance": "c3b4", "casa_alvo": "d2"}

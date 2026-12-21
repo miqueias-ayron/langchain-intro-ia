@@ -72,7 +72,7 @@ Resultados do MinMax para as brancas:
 | A | `c3e5`, 30 estados | `c3b4`, 562 estados |
 | B | `c3e5`, 31 estados | `c3e5`, 538 estados |
 
-Em A, a profundidade 1 vê o ganho da torre e não vê a resposta `b4d2`. É a mesma informação que `simular_lance` traz ao ReAct quando ele pergunta por d2. Para o MinMax atender a “proteger a dama, mesmo ganhando menos”, alguém precisa reescrever a avaliação em `cost()`, no arquivo `tabuleiro.py`.
+Em A, a profundidade 1 vê o ganho da torre e não vê a resposta `b4d2`. É a mesma informação que `simular_lance` traz ao ReAct quando ele pergunta por d2. Para o MinMax atender a “proteger a dama, mesmo ganhando menos”, alguém precisa reescrever a avaliação em `cost()`, no arquivo `apoio/tabuleiro.py`.
 
 As profundidades 1 e 2 não chegam a ver a torre cair depois de `d2d8`: o horizonte termina antes. Se o ReAct escolher esse lance, compare as razões de cada um.
 

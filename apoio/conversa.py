@@ -11,7 +11,7 @@ MODELO_PADRAO = "gpt-6-luna"
 
 def carregar_modelo(agente):
     """Lê a chave no .env e pede ao código do aluno que crie o modelo."""
-    load_dotenv(Path(__file__).parent / ".env")
+    load_dotenv(Path(__file__).parents[1] / ".env")
     chave = os.getenv("OPENAI_KEY") or os.getenv("OPENAI_API_KEY")
     if not chave:
         raise SystemExit("Falta a chave. Preencha OPENAI_KEY no arquivo .env (modelo em .env.example).")

@@ -22,7 +22,7 @@ Todo o seu código fica em **[prototipo_aluno.py](../prototipo_aluno.py)**. São
 | 6 | `executar_chamadas` | Ter seus pedidos executados | `tool_calls` e `ToolMessage` |
 | 7 | `executar_ciclo` | Decidir de novo a cada observação | o ciclo ReAct |
 
-O resto está pronto e você não precisa alterar. Se quiser ler: `tabuleiro.py` tem as regras e o MinMax, `conversa.py` lê a chave e cuida da conversa no terminal, `janela.py` desenha o tabuleiro, `verificacoes.py` confere cada passo e `comparacao.py` roda a comparação final.
+O resto está pronto e você não precisa alterar. Se quiser ler, na pasta `apoio`: `tabuleiro.py` tem as regras e o MinMax, `conversa.py` lê a chave e cuida da conversa no terminal, `verificacoes.py` confere cada passo e `comparacao.py` roda a comparação final. A pasta `visualizacao` desenha o tabuleiro com chat.
 
 ## Estado final esperado
 
@@ -309,6 +309,6 @@ uv run --locked prototipo.py --comparar
    - Quem escolhe o próximo passo no ReAct? E no MinMax? O que você mudaria no código de cada um para mudar a decisão?
    - Em A, o MinMax muda de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?
 
-**Se sobrar tempo:** rode `--comparar --pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função de `tabuleiro.py` seria preciso reescrever para ele levar o pedido em conta?
+**Se sobrar tempo:** rode `--comparar --pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função de `apoio/tabuleiro.py` seria preciso reescrever para ele levar o pedido em conta?
 
 Para saber mais: [ChatOpenAI](https://docs.langchain.com/oss/python/integrations/chat/openai) · [ferramentas](https://docs.langchain.com/oss/python/langchain/tools) · [modelos e `bind_tools`](https://docs.langchain.com/oss/python/langchain/models) · [mensagens](https://docs.langchain.com/oss/python/langchain/messages)

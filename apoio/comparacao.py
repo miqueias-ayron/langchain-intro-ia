@@ -2,8 +2,8 @@
 import chess
 from langchain_core.messages import AIMessage
 
-from conversa import carregar_modelo, responder
-from tabuleiro import POSICOES, Partida, buscar_com_minmax, descrever_busca
+from apoio.conversa import carregar_modelo, responder
+from apoio.tabuleiro import POSICOES, Partida, buscar_com_minmax, descrever_busca
 
 
 def sempre_autorizar(lance):
