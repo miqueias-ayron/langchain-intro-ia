@@ -37,6 +37,7 @@ def descrever_jogadas(board, lances):
         jogada = descrever_movimento(board, chess.Move.from_uci(lance))
         board.push_uci(lance)
         jogada["fen"] = board.fen()
+        jogada["tipo"] = "lance"
         jogadas.append(jogada)
     return jogadas
 
@@ -58,13 +59,6 @@ def relatar_lance_manual(lances):
     return HumanMessage(texto + " A posição mudou: o que foi dito antes valia para a posição anterior.")
 
 
-def relatar_volta(desfeitos):
-    """Conta ao agente que o olheiro desfez lances que podem aparecer no histórico."""
-    return HumanMessage(
-        f"Voltei o último lance no tabuleiro. Foram desfeitos: {', '.join(desfeitos)}. "
-        "Esses lances não valem mais, e a partida está de novo na posição anterior a eles.")
-
-
 def criar_app(agente, modelo, posicao, confirmar):
     app = Flask(__name__, static_folder=None)
     estado = {}
@@ -75,16 +69,15 @@ def criar_app(agente, modelo, posicao, confirmar):
 
     comecar()
 
-    def montar_resposta(testes, jogadas, texto):
+    def montar_resposta(acoes, texto):
+        """acoes traz testes, lances e voltas na ordem em que aconteceram."""
         board = estado["partida"].board
         return jsonify(
             fen=board.fen(),
             movimentos=[movimento.uci() for movimento in board.legal_moves],
             texto=texto,
-            testes=testes,
-            jogadas=jogadas,
+            acoes=acoes,
             fim=descrever_fim(board),
-            pode_voltar=bool(board.move_stack),
         )
 
     @app.get("/")
@@ -121,16 +114,20 @@ def criar_app(agente, modelo, posicao, confirmar):
             app.logger.exception("Erro no agente")
             return jsonify(detail=f"Erro no agente: {type(erro).__name__}: {erro}"), 500
 
-        testes = []
-        jogadas = []
+        acoes = []
         for passo in partida.passos:
             if "erro" in passo["resultado"]:
                 continue
             if passo["ferramenta"] == "simular_lance":
-                testes.append(descrever_teste(board, passo))
+                acoes.append({"tipo": "teste", **descrever_teste(board, passo)})
+            elif passo["ferramenta"] == "jogar_lance":
+                acoes += descrever_jogadas(board, passo["resultado"]["lances"])
             else:
-                jogadas += descrever_jogadas(board, passo["resultado"]["lances"])
-        return montar_resposta(testes, jogadas, texto.replace("**", ""))
+                desfeitos = passo["resultado"]["desfeitos"]
+                for _ in desfeitos:
+                    board.pop()
+                acoes.append({"tipo": "volta", "desfeitos": desfeitos, "fen": board.fen()})
+        return montar_resposta(acoes, texto.replace("**", ""))
 
     @app.post("/lance")
     def lance():
@@ -141,15 +138,7 @@ def criar_app(agente, modelo, posicao, confirmar):
         board = partida.board.copy()
         lances, _ = partida.mover(movimento)
         estado["historico"] = estado["historico"] + [relatar_lance_manual(lances)]
-        return montar_resposta([], descrever_jogadas(board, lances), f"Você jogou {lances[0]}.")
-
-    @app.post("/voltar")
-    def voltar():
-        desfeitos = estado["partida"].voltar()
-        if not desfeitos:
-            return jsonify(detail="Ainda não há lance para voltar."), 400
-        estado["historico"] = estado["historico"] + [relatar_volta(desfeitos)]
-        return montar_resposta([], [], f"Você voltou: {', '.join(desfeitos)}.")
+        return montar_resposta(descrever_jogadas(board, lances), f"Você jogou {lances[0]}.")
 
     return app
 

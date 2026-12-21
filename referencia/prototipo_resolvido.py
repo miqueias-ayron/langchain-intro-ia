@@ -1,4 +1,4 @@
-"""Solução dos sete passos do roteiro."""
+"""Solução dos sete passos do roteiro e do desafio opcional."""
 from langchain.messages import HumanMessage, SystemMessage
 from langchain.tools import tool
 from langchain_openai import ChatOpenAI
@@ -29,7 +29,7 @@ def montar_mensagens(posicao, historico, mensagem):
     return [sistema] + historico + [HumanMessage(mensagem)]
 
 
-def criar_ferramentas(simular, jogar):
+def criar_ferramentas(simular, jogar, voltar):
     @tool
     def simular_lance(lance: str, casa_alvo: str) -> dict:
         """Testa um lance UCI das brancas em uma cópia do tabuleiro, sem mudar a partida.
@@ -48,7 +48,17 @@ def criar_ferramentas(simular, jogar):
         """
         return jogar(lance)
 
-    return simular_lance, jogar_lance
+    # Desafio opcional.
+    @tool
+    def voltar_lance() -> dict:
+        """Desfaz o último lance das brancas na partida real e a resposta das pretas.
+
+        Devolve os lances desfeitos e a posição que passa a valer.
+        Use somente quando o olheiro pedir para voltar ou desfazer. Cada uso volta uma jogada.
+        """
+        return voltar()
+
+    return simular_lance, jogar_lance, voltar_lance
 
 
 def ligar_ferramentas(modelo, ferramentas):

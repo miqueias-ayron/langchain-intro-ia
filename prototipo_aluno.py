@@ -30,8 +30,8 @@ def montar_mensagens(posicao, historico, mensagem):
     raise NotImplementedError("TODO 2: complete montar_mensagens em prototipo_aluno.py.")
 
 
-def criar_ferramentas(simular, jogar):
-    # simular e jogar chegam prontas: são funções que consultam e mudam o tabuleiro.
+def criar_ferramentas(simular, jogar, voltar):
+    # simular, jogar e voltar chegam prontas: são funções que consultam e mudam o tabuleiro.
     # Seu trabalho é apresentá-las ao modelo como ferramentas.
 
     # TODO 3 · simular: dê ao agente um jeito de testar um lance sem jogar.
@@ -45,6 +45,9 @@ def criar_ferramentas(simular, jogar):
     # e devolva jogar(lance).
     def jogar_lance(lance: str) -> dict:
         raise NotImplementedError("TODO 4: complete jogar_lance em prototipo_aluno.py.")
+
+    # DESAFIO OPCIONAL · voltar: depois dos sete passos, crie a ferramenta voltar_lance.
+    # Ela não recebe argumentos, devolve voltar() e entra no fim do return.
 
     return simular_lance, jogar_lance
 

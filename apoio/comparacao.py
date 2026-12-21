@@ -21,7 +21,7 @@ def decidir_com_react(agente, modelo, posicao, pedido):
             continue
         if passo["ferramenta"] == "simular_lance":
             testados.append(passo["argumentos"]["lance"])
-        else:
+        elif passo["ferramenta"] == "jogar_lance":
             lance = passo["argumentos"]["lance"]
     consultas = [mensagem for mensagem in historico if isinstance(mensagem, AIMessage)]
     return {"lance": lance, "testados": testados, "consultas": len(consultas)}

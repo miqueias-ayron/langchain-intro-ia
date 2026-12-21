@@ -92,7 +92,7 @@ def verificar_mensagens(agente):
 def verificar_simular(agente):
     partida = Partida("A", sempre_autorizar)
     inicio = partida.board.fen()
-    simular_lance, _ = agente.criar_ferramentas(partida.simular, partida.jogar)
+    simular_lance = agente.criar_ferramentas(partida.simular, partida.jogar, partida.voltar)[0]
     conferir(isinstance(simular_lance, BaseTool), "TODO 3: ponha @tool e uma docstring em simular_lance.")
     resultado = simular_lance.invoke(TESTAR_TORRE)
     conferir(resultado == {"capturas": ["b4d2"]}, "TODO 3: devolva o resultado de simular(lance, casa_alvo).")
@@ -102,7 +102,7 @@ def verificar_simular(agente):
 
 def verificar_jogar(agente):
     partida = Partida("A", sempre_autorizar)
-    _, jogar_lance = agente.criar_ferramentas(partida.simular, partida.jogar)
+    jogar_lance = agente.criar_ferramentas(partida.simular, partida.jogar, partida.voltar)[1]
     conferir(isinstance(jogar_lance, BaseTool), "TODO 4: ponha @tool e uma docstring em jogar_lance.")
     resultado = jogar_lance.invoke({"lance": "c3b4"})
     conferir(resultado == {"lances": ["c3b4", "c5b4"], "fen": partida.board.fen()},
@@ -173,6 +173,20 @@ def verificar_ciclo(agente):
     print("  Respondeu direto, usou ferramentas e parou no limite.")
 
 
+def verificar_voltar(agente):
+    partida = Partida("A", sempre_autorizar)
+    inicio = partida.board.fen()
+    ferramentas = montar_ferramentas(agente, partida)
+    conferir(len(ferramentas) == 3, "desafio: crie voltar_lance e inclua no return de criar_ferramentas.")
+    voltar_lance = ferramentas[2]
+    conferir(voltar_lance.name == "voltar_lance", "desafio: dê à função o nome voltar_lance.")
+    partida.jogar("c3b4")
+    resultado = voltar_lance.invoke({})
+    conferir(isinstance(resultado, dict) and "desfeitos" in resultado, "desafio: devolva o resultado de voltar().")
+    conferir(partida.board.fen() == inicio, "desafio: chame voltar() uma vez só.")
+    mostrar_ferramenta(voltar_lance)
+
+
 VERIFICACOES = {
     "modelo": verificar_modelo,
     "mensagens": verificar_mensagens,
@@ -181,13 +195,15 @@ VERIFICACOES = {
     "ligar": verificar_ligar,
     "observar": verificar_observar,
     "ciclo": verificar_ciclo,
+    "voltar": verificar_voltar,
 }
 
 
 def verificar(agente, passo):
     if passo == "tudo":
         for nome in VERIFICACOES:
-            verificar(agente, nome)
+            if nome != "voltar":  # O desafio é opcional.
+                verificar(agente, nome)
         print("Agente completo. Agora converse com ele: uv run --locked prototipo.py --posicao A")
     else:
         VERIFICACOES[passo](agente)

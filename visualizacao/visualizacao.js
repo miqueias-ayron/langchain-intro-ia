@@ -11,8 +11,6 @@ let fen = null;
 const field = document.querySelector("textarea");
 const form = document.querySelector("form");
 const button = form.querySelector("button");
-const undo = document.querySelector("#undo");
-let canUndo = false;
 let busy = false;
 let legal = {fen:null, movimentos:[]};
 let selected = null;
@@ -176,29 +174,40 @@ async function playMove(move) {
   drawBoard();
 }
 
+function undoMove(message, move) {
+  fen = move.fen;
+  drawBoard();
+  const line = document.createElement("div");
+  line.className = "move-line test-result";
+  line.textContent = "voltou " + move.desfeitos.join(" e ");
+  message.append(line);
+}
+
 async function showRound(data) {
   const message = appendMessage("agent", "");
-  for (const test of data.testes) showTest(message, test);
-  for (const [index, move] of data.jogadas.entries()) {
+  for (const action of data.acoes) {
+    if (action.tipo === "teste") {
+      showTest(message, action);
+      continue;
+    }
     await new Promise(resolve => setTimeout(resolve, 550));
-    await playMove(move);
-    moveLine(message, move, index === 0 ? "Lance das brancas" : "Resposta das pretas");
-  }
-  if (fen !== data.fen) {
-    fen = data.fen;
-    drawBoard();
+    if (action.tipo === "volta") {
+      undoMove(message, action);
+    } else {
+      await playMove(action);
+      moveLine(message, action, action.peca === action.peca.toUpperCase() ? "Lance das brancas" : "Resposta das pretas");
+    }
   }
   const explanation = document.createElement("p");
   explanation.className = "move-explanation";
   explanation.textContent = data.texto;
   message.append(explanation);
-  if (data.fim && data.jogadas.length) appendMessage("status", "Partida encerrada. " + data.fim);
+  if (data.fim && data.acoes.some(action => action.tipo === "lance")) appendMessage("status", "Partida encerrada. " + data.fim);
   message.parentElement.scrollTop = message.parentElement.scrollHeight;
 }
 
 function updateInput() {
   button.disabled = busy || !field.value.trim();
-  undo.disabled = busy || !canUndo;
   field.style.height = "auto";
   field.style.height = field.scrollHeight + "px";
 }
@@ -216,7 +225,6 @@ async function requestRound(waiting, url, body) {
     pending.remove();
     await showRound(data);
     legal = {fen:data.fen, movimentos:data.movimentos};
-    canUndo = data.pode_voltar;
     return data;
   } catch (error) {
     if (!pending.isConnected) document.querySelector("#messages").append(pending);
@@ -240,7 +248,6 @@ boardElement.addEventListener("keydown", event => {
   event.preventDefault();
   chooseSquare(square.dataset.square);
 });
-undo.addEventListener("click", () => requestRound("Voltando o lance…", "/voltar", {}));
 field.addEventListener("input",updateInput);
 window.addEventListener("resize",updateInput);
 field.addEventListener("keydown", event => {

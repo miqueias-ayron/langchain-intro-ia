@@ -95,10 +95,10 @@ class Janela(unittest.TestCase):
         cliente = self.abrir(pedir(pedido("simular_lance", TESTAR_TORRE, "1")),
                              pedir(pedido("jogar_lance", {"lance": "c3b4"}, "2")), AIMessage("**Joguei** c3b4."))
         dados = cliente.post("/chat", json={"mensagem": "Jogue."}).json
-        teste = dados["testes"][0]
+        teste, *jogadas = dados["acoes"]
         self.assertEqual((teste["alvo"], teste["capturas"][0]["origem"]), ("d2", "b4"))
-        self.assertEqual([j["destino"] for j in dados["jogadas"]], ["b4", "b4"])
-        self.assertEqual(dados["jogadas"][-1]["fen"], dados["fen"])
+        self.assertEqual([j["destino"] for j in jogadas], ["b4", "b4"])
+        self.assertEqual(jogadas[-1]["fen"], dados["fen"])
         self.assertEqual(dados["texto"], "Joguei c3b4.")
 
     def test_lance_manual_e_recomeco(self):
@@ -122,25 +122,32 @@ class Janela(unittest.TestCase):
         self.assertIn("Joguei c3b4", aviso.content)
         self.assertIn("c5b4", aviso.content)
 
-    def test_agente_fica_sabendo_que_o_lance_voltou(self):
-        modelo = ModeloFalso([pedir(pedido("jogar_lance", {"lance": "c3b4"}, "1")), AIMessage("Joguei c3b4."), AIMessage("Voltou.")])
-        cliente = janela.criar_app(referencia, modelo, "A", sempre_autorizar).test_client()
+    def test_agente_volta_o_lance_e_joga_outro(self):
+        cliente = self.abrir(pedir(pedido("jogar_lance", {"lance": "c3b4"}, "1")), AIMessage("Joguei."),
+                             pedir(pedido("voltar_lance", {}, "2"), pedido("simular_lance", TESTAR_TORRE, "3"), pedido("jogar_lance", {"lance": "d2d8"}, "4")), AIMessage("Troquei."))
         inicio = cliente.get("/movimentos").json["fen"]
-        self.assertEqual(cliente.post("/voltar", json={}).status_code, 400)
-        self.assertTrue(cliente.post("/chat", json={"mensagem": "Jogue."}).json["pode_voltar"])
-        dados = cliente.post("/voltar", json={}).json
-        self.assertEqual((dados["fen"], dados["pode_voltar"]), (inicio, False))
-        cliente.post("/chat", json={"mensagem": "E agora?"})
-        consulta = modelo.consultas[-1]
-        self.assertIn("Nenhum lance foi feito ainda", consulta[0].content)
-        self.assertIn("Foram desfeitos: c3b4, c5b4.", consulta[-2].content)
+        cliente.post("/chat", json={"mensagem": "Jogue."})
+        dados = cliente.post("/chat", json={"mensagem": "Volte e jogue d2d8."}).json
+        volta, teste, lance, resposta = dados["acoes"]
+        self.assertEqual(volta, {"tipo": "volta", "desfeitos": ["c5b4", "c3b4"], "fen": inicio})
+        self.assertEqual((teste["tipo"], teste["capturas"][0]["origem"]), ("teste", "b4"))
+        self.assertEqual((lance["destino"], resposta["fen"]), ("d8", dados["fen"]))
 
-    def test_voltar_depois_do_afogamento_desfaz_so_o_lance_branco(self):
+    def test_voltar_nos_limites_da_partida(self):
+        self.assertIn("erro", Partida("A", sempre_autorizar).voltar())
         inicio = "1Q6/8/k7/8/8/2K5/8/8 w - - 0 1"
         with patch.dict(POSICOES, {"A": inicio}):
             partida = Partida("A", sempre_autorizar)
-        partida.mover(partida.procurar_lance("c3b4"))
-        self.assertEqual((partida.voltar(), partida.board.fen()), (["c3b4"], inicio))
+        partida.jogar("c3b4")  # Afogamento: as pretas não respondem.
+        self.assertEqual((partida.voltar()["desfeitos"], partida.board.fen()), (["c3b4"], inicio))
+
+    def test_desafio_e_opcional(self):
+        sem_voltar = SimpleNamespace(**{**vars(referencia), "criar_ferramentas": lambda s, j, v: referencia.criar_ferramentas(s, j, v)[:2]})
+        with contextlib.redirect_stdout(io.StringIO()):
+            verificar(sem_voltar, "tudo")
+            verificar(referencia, "voltar")
+            with self.assertRaisesRegex(ValueError, "desafio"):
+                verificar(sem_voltar, "voltar")
 
     def test_fim_da_partida_chega_a_pagina_e_ao_agente(self):
         modelo = ModeloFalso([AIMessage("Empatou.")])
@@ -233,8 +240,8 @@ class Verificacoes(unittest.TestCase):
             ("mensagens", com(INSTRUCOES="\n"), "escreva o texto"),
             ("mensagens", com(montar_mensagens=lambda p, h, m: referencia.montar_mensagens(p, [], m)), "TODO 2"),
             ("mensagens", com(montar_mensagens=lambda p, h, m: referencia.montar_mensagens("", h, m)), "a posição"),
-            ("simular", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(lambda *_: None, j)), "TODO 3"),
-            ("jogar", com(criar_ferramentas=lambda s, j: referencia.criar_ferramentas(s, lambda _: {})), "TODO 4"),
+            ("simular", com(criar_ferramentas=lambda s, j, v: referencia.criar_ferramentas(lambda *_: None, j, v)), "TODO 3"),
+            ("jogar", com(criar_ferramentas=lambda s, j, v: referencia.criar_ferramentas(s, lambda _: {}, v)), "TODO 4"),
             ("ligar", com(ligar_ferramentas=lambda modelo, f: modelo), "TODO 5"),
             ("ligar", com(ligar_ferramentas=lambda modelo, f: None), "TODO 5"),
             ("observar", com(executar_chamadas=so_argumentos), "chamada inteira"),

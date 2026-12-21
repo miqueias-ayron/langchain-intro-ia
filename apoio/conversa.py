@@ -23,15 +23,18 @@ def carregar_modelo(agente):
 
 def montar_ferramentas(agente, partida):
     """Cria as ferramentas do aluno e confere se elas usam @tool."""
-    simular_lance, jogar_lance = agente.criar_ferramentas(partida.simular, partida.jogar)
+    ferramentas = agente.criar_ferramentas(partida.simular, partida.jogar, partida.voltar)
+    simular_lance, jogar_lance = ferramentas[:2]
     if not isinstance(simular_lance, BaseTool):
         raise NotImplementedError("TODO 3: ponha @tool em simular_lance, em prototipo_aluno.py.")
     if not isinstance(jogar_lance, BaseTool):
         raise NotImplementedError("TODO 4: ponha @tool em jogar_lance, em prototipo_aluno.py.")
+    if len(ferramentas) == 3 and not isinstance(ferramentas[2], BaseTool):
+        raise NotImplementedError("Desafio: ponha @tool em voltar_lance, em prototipo_aluno.py.")
     # Se o modelo esquecer um argumento, ele recebe o erro como observação e pode corrigir.
-    simular_lance.handle_validation_error = True
-    jogar_lance.handle_validation_error = True
-    return [simular_lance, jogar_lance]
+    for ferramenta in ferramentas:
+        ferramenta.handle_validation_error = True
+    return list(ferramentas)
 
 
 def responder(agente, modelo, partida, historico, mensagem):

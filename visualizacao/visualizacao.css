@@ -19,7 +19,7 @@ main { width:min(1140px,94vw,calc((100svh - 32px) * 1.68)); display:grid; grid-t
 #promotion img { width:52px; height:52px }
 .coord { position:absolute; font:bold clamp(9px,1.1vw,15px)/1 system-ui }
 .file { bottom:3px; left:4px }.rank { top:3px; right:4px }
-.chat { display:grid; grid-template-rows:minmax(0,1fr) auto auto; background:#202020; border:1px solid #393939; border-radius:10px; min-height:0; min-width:0; contain:size; overflow:hidden }
+.chat { display:grid; grid-template-rows:minmax(0,1fr) auto; background:#202020; border:1px solid #393939; border-radius:10px; min-height:0; min-width:0; contain:size; overflow:hidden }
 #messages { height:0; min-height:100%; overflow-y:auto; padding:0 16px; display:flex; flex-direction:column; gap:12px }
 .message { flex:none; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; max-width:96%; font-size:15px }
 .message:first-child { margin-top:16px }.message:last-child { margin-bottom:12px }
@@ -45,7 +45,4 @@ button:hover:enabled { background:#fff }
 .send-arrow::after { top:2px; left:3px; width:8px; height:8px; border:solid currentColor; border-width:2px 0 0 2px; transform:rotate(45deg) }
 button:disabled { background:#4a4a4a; color:#aaa; cursor:default }
 button:focus-visible { outline:2px solid white; outline-offset:2px }
-#undo { justify-self:start; height:30px; margin:8px 12px 0; padding:0 13px; border:1px solid #454545; border-radius:15px; background:#303030; color:#ececec; font-family:inherit; font-size:14px }
-#undo:hover:enabled { background:#454545 }
-#undo:disabled { color:#8f8f8f }
 @media(max-width:600px) { form { margin:5px; padding:5px; gap:2px } textarea {font-size:13px; padding-left:5px} #messages {padding:0 6px} .message {font-size:13px} }
