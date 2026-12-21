@@ -1,46 +1,182 @@
 # Agente de xadrez com LangChain: material do professor
 
-Atividade individual em que o aluno programa um agente ReAct com LangChain. O agente testa lances de xadrez antes de jogar, e o aluno compara o jeito dele de decidir com o do MinMax.
+Atividade individual em que o aluno programa um agente ReAct com LangChain. O agente joga de brancas, testa lances antes de jogar e só age quando o aluno manda. As pretas usam o MinMax da `aigyminsper`, e no fim o aluno compara as duas formas de decidir.
 
-Este repositório tem a solução e o guia do monitor. Os alunos usam outro:
+![Tabuleiro à esquerda e chat à direita. O agente testou o bispo capturando a torre e avisou que a dama ficaria exposta.](docs/imagens/simulacao-a.png)
 
-| Para | Onde |
-|---|---|
-| Alunos: guia passo a passo | [Página da atividade](https://miqueias-ayron.github.io/langchain-intro-ia/) |
-| Alunos: código inicial para fork | [langchain-intro-ia-aluno](https://github.com/miqueias-ayron/langchain-intro-ia-aluno) |
-| Professor: roteiro com tempos | [oficina/roteiro.md](oficina/roteiro.md) |
-| Professor: resultados esperados e avaliação | [oficina/guia_monitor.md](oficina/guia_monitor.md) |
-| Professor: solução | [referencia/prototipo_resolvido.py](referencia/prototipo_resolvido.py) |
+## Rode em poucos minutos
 
-## Rodar a solução
+Você precisa do [Git](https://git-scm.com/downloads), do [uv](https://docs.astral.sh/uv/getting-started/installation/) e de uma [chave da OpenAI](https://platform.openai.com/api-keys). O uv baixa o Python, se faltar.
 
-Instale o [uv](https://docs.astral.sh/uv/getting-started/installation/). Ele cuida do Python e das bibliotecas.
+**1. Baixe e instale.** Se ainda não tiver o uv, instale antes e abra um terminal novo:
 
 ```sh
+# Windows, no PowerShell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+# macOS ou Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+```sh
+git clone https://github.com/miqueias-ayron/langchain-intro-ia.git
+cd langchain-intro-ia
 uv sync
+```
+
+**2. Confira sem gastar nada.** Este comando não usa a chave e deve mostrar sete linhas `OK`:
+
+```sh
+uv run --locked solucao.py --verificar tudo
+```
+
+**3. Coloque a sua chave.** Crie o `.env`, que o Git ignora, e cole a chave depois de `OPENAI_KEY=`:
+
+```sh
 cp .env.example .env
 ```
 
-Preencha `OPENAI_KEY` no `.env` e abra o tabuleiro com chat:
+**4. Abra o tabuleiro com chat.** As mensagens vão para a OpenAI, com custo por uso:
 
 ```sh
 uv run --locked solucao.py --posicao A --janela
 ```
 
-Sem `--janela`, a conversa acontece no terminal. As mensagens e a posição são enviadas à OpenAI, com custo por uso.
+Se a janela não abrir, tire `--janela` e converse pelo terminal.
 
-| Comando | O que faz | Usa a chave? |
+**5. Envie estas mensagens, uma de cada vez:**
+
+1. `Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.`
+2. `Qual lance você recomenda, considerando o risco para a dama? Só explique, ainda não jogue.`
+3. `Pode jogar o lance que você recomenda.`
+
+O agente deve perceber que `c3e5` ganha a torre e perde a dama, recomendar outro lance e pedir a sua autorização antes de jogar. O texto e o lance podem variar.
+
+Repita com `--posicao B`. Nela o bispo preto está em outra casa, a dama não corre risco e pegar a torre é o melhor lance.
+
+### Outros comandos
+
+| Comando | O que mostra | Usa a chave? |
 |---|---|---|
-| `solucao.py --verificar tudo` | Confere os sete passos | Não |
-| `solucao.py --comparar` | Põe MinMax e ReAct no lugar das brancas | Só na parte do ReAct |
-| `prototipo.py` | Aceita os mesmos comandos, com o arquivo do aluno | Depende do comando |
+| `uv run --locked solucao.py --comparar` | MinMax e ReAct no lugar das brancas, em A e B | Só na parte do ReAct |
+| `uv run --locked solucao.py --perguntar "A dama está segura?"` | O modelo puro, sem tabuleiro nem ferramentas | Sim |
+| `uv run --locked prototipo.py --verificar tudo` | O ponto de partida do aluno: para no TODO 1 | Não |
+
+## O que o aluno implementa
+
+São sete funções curtas em `prototipo_aluno.py`, que chega só com os TODOs. Abaixo está a [solução](referencia/prototipo_resolvido.py) de cada uma e o conceito que ela trabalha.
+
+| Passo | Função | Conceito do LangChain |
+|---|---|---|
+| 1 | `criar_modelo` | `ChatOpenAI` e `invoke` |
+| 2 | `montar_mensagens` | `SystemMessage`, `HumanMessage` e histórico |
+| 3 | `simular_lance` | `@tool`: nome, tipos e docstring |
+| 4 | `jogar_lance` | `@tool` com efeito real |
+| 5 | `ligar_ferramentas` | `bind_tools` |
+| 6 | `executar_chamadas` | `tool_calls` e `ToolMessage` |
+| 7 | `executar_ciclo` | O ciclo ReAct |
+
+### 1. Criar o modelo
+
+```python
+def criar_modelo(nome, chave):
+    return ChatOpenAI(model=nome, api_key=chave)
+```
+
+**Por quê:** o modelo é quem decide. O aluno conversa com ele antes de lhe dar ferramentas e vê que, sozinho, ele não conhece a partida. [Modelos](https://docs.langchain.com/oss/python/langchain/models)
+
+### 2. Montar o que o modelo lê
+
+```python
+def montar_mensagens(posicao, historico, mensagem):
+    sistema = SystemMessage(f"{INSTRUCOES}\n\nPosição atual:\n{posicao}")
+    return [sistema] + historico + [HumanMessage(mensagem)]
+```
+
+**Por quê:** o modelo não guarda nada entre consultas. Papel, posição e memória chegam a ele como uma lista de mensagens. O aluno também escreve as `INSTRUCOES` e mede o efeito delas no experimento. [Mensagens](https://docs.langchain.com/oss/python/langchain/messages)
+
+### 3. Testar um lance sem jogar
+
+```python
+    @tool
+    def simular_lance(lance: str, casa_alvo: str) -> dict:
+        """Testa um lance UCI das brancas em uma cópia do tabuleiro, sem mudar a partida.
+
+        Devolve as capturas que as pretas teriam sobre casa_alvo logo depois do lance.
+        casa_alvo é a casa da peça que você quer proteger, como a dama, e não
+        necessariamente a casa de destino do lance.
+        """
+        return simular(lance, casa_alvo)
+```
+
+**Por quê:** `@tool` transforma uma função em ferramenta. O modelo não vê o código dela, só o nome, os argumentos e a docstring. Escrever a docstring é parte de programar o agente. [Ferramentas](https://docs.langchain.com/oss/python/langchain/tools)
+
+### 4. Jogar de verdade
+
+```python
+    @tool
+    def jogar_lance(lance: str) -> dict:
+        """Joga um lance UCI das brancas na partida real e devolve também a resposta das pretas.
+
+        Use somente quando o olheiro mandar jogar.
+        """
+        return jogar(lance)
+```
+
+**Por quê:** separa observar de agir. A docstring orienta o modelo, mas não garante nada, por isso o programa pede confirmação antes do lance. [Aprovação humana](https://docs.langchain.com/oss/python/langchain/human-in-the-loop)
+
+### 5. Apresentar as ferramentas ao modelo
+
+```python
+def ligar_ferramentas(modelo, ferramentas):
+    return modelo.bind_tools(ferramentas)
+```
+
+**Por quê:** criar uma ferramenta não faz o modelo saber que ela existe. `bind_tools` devolve outro modelo, que envia a lista de ferramentas em cada consulta. Nada é executado aqui. [Chamada de ferramentas](https://docs.langchain.com/oss/python/langchain/models)
+
+### 6. Executar o que o modelo pediu
+
+```python
+def executar_chamadas(resposta, ferramentas):
+    ferramentas_por_nome = {ferramenta.name: ferramenta for ferramenta in ferramentas}
+    return [ferramentas_por_nome[chamada["name"]].invoke(chamada) for chamada in resposta.tool_calls]
+```
+
+**Por quê:** o modelo só pede; quem executa é o código. Cada resultado volta como `ToolMessage`, com o `tool_call_id` que liga a resposta ao pedido. [Mensagens de ferramenta](https://docs.langchain.com/oss/python/langchain/messages)
+
+### 7. Fechar o ciclo
+
+```python
+def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
+    modelo_com_ferramentas = ligar_ferramentas(modelo, ferramentas)
+    for _ in range(max_passos):
+        resposta = modelo_com_ferramentas.invoke(mensagens)
+        mensagens.append(resposta)
+        if not resposta.tool_calls:
+            return resposta.text
+        observacoes = executar_chamadas(resposta, ferramentas)
+        mensagens.extend(observacoes)
+    return "Parei no limite de passos sem chegar a uma resposta."
+```
+
+**Por quê:** é aqui que o programa vira agente. O modelo lê cada observação e decide de novo, até responder ou chegar ao limite. É o que os [agentes prontos do LangChain](https://docs.langchain.com/oss/python/langchain/agents) fazem por dentro, segundo o [artigo do ReAct](https://arxiv.org/abs/2210.03629).
+
+## Materiais
+
+| Para | Onde |
+|---|---|
+| Alunos: guia passo a passo | [Página da atividade](https://miqueias-ayron.github.io/langchain-intro-ia/) |
+| Alunos: código inicial para fork, sem a solução | [langchain-intro-ia-aluno](https://github.com/miqueias-ayron/langchain-intro-ia-aluno) |
+| Professor: roteiro com tempos | [oficina/roteiro.md](oficina/roteiro.md) |
+| Professor: resultados esperados e avaliação | [oficina/guia_monitor.md](oficina/guia_monitor.md) |
 
 ## Arquivos
 
 | Arquivo | Papel |
 |---|---|
 | `prototipo_aluno.py` | O único arquivo que o aluno edita |
-| `prototipo.py` | Comandos do terminal |
+| `prototipo.py` | Comandos do terminal, com o código do aluno |
+| `solucao.py` | Os mesmos comandos, com a solução |
 | `apoio/tabuleiro.py` | Regras, operações do agente e MinMax |
 | `apoio/conversa.py` | Chave, histórico e conversa no terminal |
 | `apoio/verificacoes.py` | Confere cada passo sem usar a OpenAI |
