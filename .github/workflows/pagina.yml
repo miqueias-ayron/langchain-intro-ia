@@ -17,7 +17,8 @@ jobs:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      # Este repositório usa SHA-256, formato que o actions/checkout@v4 não abre.
+      - run: git clone --depth 1 "https://github.com/${{ github.repository }}.git" .
       - uses: astral-sh/setup-uv@v6
       - run: uv run --locked --only-group pagina mkdocs build --strict -d site
       - uses: actions/upload-pages-artifact@v3
