@@ -1,0 +1,165 @@
+"""Confere cada passo do roteiro sem chave e sem internet."""
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.tools import BaseTool
+
+from conversa import montar_ferramentas
+from tabuleiro import Partida
+
+TESTAR_TORRE = {"lance": "c3e5", "casa_alvo": "d2"}
+TESTAR_BISPO = {"lance": "c3b4", "casa_alvo": "d2"}
+
+
+class ModeloFalso:
+    """Faz o papel do modelo: devolve respostas prontas, na ordem, e guarda o que recebeu."""
+
+    def __init__(self, respostas):
+        self.respostas = respostas
+        self.consultas = []
+        self.ferramentas = []
+
+    def bind_tools(self, ferramentas):
+        ligado = ModeloFalso(self.respostas)
+        ligado.consultas = self.consultas
+        ligado.ferramentas = ferramentas
+        return ligado
+
+    def invoke(self, mensagens):
+        if not self.ferramentas:
+            raise ValueError("Revise o TODO 5: invoque o modelo devolvido por ligar_ferramentas.")
+        if len(self.consultas) == len(self.respostas):
+            raise ValueError("Revise o TODO 5: pare quando não houver tool_calls ou no limite de passos.")
+        resposta = self.respostas[len(self.consultas)]
+        self.consultas.append(list(mensagens))
+        return resposta
+
+
+def pedido(nome, argumentos, identificador):
+    """Uma chamada de ferramenta, no formato que o LangChain entrega em tool_calls."""
+    return {"name": nome, "args": argumentos, "id": identificador}
+
+
+def sempre_autorizar(lance):
+    return True
+
+
+def conferir(condicao, orientacao):
+    if not condicao:
+        raise ValueError(f"Revise o {orientacao}")
+
+
+def observacoes(mensagens):
+    """Junta o conteúdo de cada ToolMessage pelo id do pedido."""
+    encontradas = {}
+    for mensagem in mensagens:
+        if isinstance(mensagem, ToolMessage):
+            encontradas[mensagem.tool_call_id] = mensagem.content
+    return encontradas
+
+
+def mostrar_ferramenta(ferramenta):
+    print(f"  Nome: {ferramenta.name}")
+    print(f"  Argumentos: {', '.join(ferramenta.args)}")
+    print(f"  Descrição que o modelo vai ler:\n{ferramenta.description}")
+
+
+def verificar_simular(agente):
+    partida = Partida("A", sempre_autorizar)
+    inicio = partida.board.fen()
+    simular_lance, _ = agente.criar_ferramentas(partida.simular, partida.jogar)
+    conferir(isinstance(simular_lance, BaseTool), "TODO 1: ponha @tool e uma docstring em simular_lance.")
+    resultado = simular_lance.invoke(TESTAR_TORRE)
+    conferir(resultado == {"capturas": ["b4d2"]}, "TODO 1: devolva o resultado de simular(lance, casa_alvo).")
+    conferir(partida.board.fen() == inicio, "TODO 1: a simulação não pode mudar a partida.")
+    mostrar_ferramenta(simular_lance)
+
+
+def verificar_jogar(agente):
+    partida = Partida("A", sempre_autorizar)
+    _, jogar_lance = agente.criar_ferramentas(partida.simular, partida.jogar)
+    conferir(isinstance(jogar_lance, BaseTool), "TODO 2: ponha @tool e uma docstring em jogar_lance.")
+    resultado = jogar_lance.invoke({"lance": "c3b4"})
+    conferir(resultado == {"lances": ["c3b4", "c5b4"], "fen": partida.board.fen()},
+             "TODO 2: devolva o resultado de jogar(lance).")
+    mostrar_ferramenta(jogar_lance)
+
+
+def verificar_ligar(agente):
+    partida = Partida("A", sempre_autorizar)
+    ferramentas = montar_ferramentas(agente, partida)
+    modelo = ModeloFalso([AIMessage("", tool_calls=[pedido("simular_lance", TESTAR_TORRE, "id-1")])])
+    ligado = agente.ligar_ferramentas(modelo, ferramentas)
+    conferir(isinstance(ligado, ModeloFalso) and ligado.ferramentas == ferramentas,
+             "TODO 3: devolva o resultado de modelo.bind_tools(ferramentas).")
+    resposta = ligado.invoke([HumanMessage("Vale pegar a torre?")])
+    print(f"  O modelo pediu, e nada foi executado ainda:\n  {resposta.tool_calls}")
+
+
+def verificar_observar(agente):
+    partida = Partida("A", sempre_autorizar)
+    ferramentas = montar_ferramentas(agente, partida)
+    resposta = AIMessage("", tool_calls=[
+        pedido("simular_lance", TESTAR_TORRE, "id-1"),
+        pedido("simular_lance", TESTAR_BISPO, "id-2"),
+    ])
+    resultado = agente.executar_chamadas(resposta, ferramentas)
+    conferir(isinstance(resultado, list) and len(resultado) == 2,
+             "TODO 4: devolva uma lista com um resultado para cada item de resposta.tool_calls.")
+    for item in resultado:
+        conferir(isinstance(item, ToolMessage),
+                 "TODO 4: passe a chamada inteira, invoke(chamada), para receber uma ToolMessage.")
+    esperado = {"id-1": '{"capturas": ["b4d2"]}', "id-2": '{"capturas": []}'}
+    conferir(observacoes(resultado) == esperado, "TODO 4: execute cada chamada com os argumentos dela.")
+    for item in resultado:
+        print(f"  ToolMessage: tool_call_id={item.tool_call_id}, content={item.content}")
+
+
+def rodar_ciclo(agente, respostas, max_passos=8):
+    partida = Partida("A", sempre_autorizar)
+    ferramentas = montar_ferramentas(agente, partida)
+    modelo = ModeloFalso(respostas)
+    mensagens = [SystemMessage("Teste."), HumanMessage("Teste.")]
+    texto = agente.executar_ciclo(modelo, mensagens, ferramentas, max_passos)
+    return texto, mensagens, modelo.consultas
+
+
+def verificar_ciclo(agente):
+    pedir_teste = AIMessage("", tool_calls=[pedido("simular_lance", TESTAR_TORRE, "id-1")])
+    pedir_lance = AIMessage("", tool_calls=[pedido("jogar_lance", {"lance": "c3b4"}, "id-2")])
+
+    # Sem pedido de ferramenta: responde direto.
+    texto, mensagens, consultas = rodar_ciclo(agente, [AIMessage("Olá!")])
+    conferir(texto == "Olá!", "TODO 5: sem tool_calls, devolva resposta.text.")
+    conferir(isinstance(mensagens[-1], AIMessage), "TODO 5: acrescente a resposta do modelo a mensagens.")
+
+    # Testa, joga e responde: cada observação precisa chegar à consulta seguinte.
+    texto, mensagens, consultas = rodar_ciclo(agente, [pedir_teste, pedir_lance, AIMessage("Joguei c3b4.")])
+    conferir(len(consultas) == 3, "TODO 5: depois das observações, consulte o modelo de novo.")
+    conferir(pedir_teste in consultas[1], "TODO 5: acrescente a resposta a mensagens antes das observações.")
+    conferir("b4d2" in observacoes(consultas[1]).get("id-1", ""), "TODO 5: acrescente as observações a mensagens.")
+    conferir("c5b4" in observacoes(consultas[2]).get("id-2", ""), "TODO 5: acrescente as observações a mensagens.")
+    conferir(texto == "Joguei c3b4.", "TODO 5: devolva o texto da última resposta.")
+
+    # O modelo nunca para de pedir: o limite precisa encerrar.
+    texto, mensagens, consultas = rodar_ciclo(agente, [pedir_teste, pedir_teste, pedir_teste], max_passos=3)
+    conferir(len(consultas) == 3, "TODO 5: consulte o modelo até max_passos vezes.")
+    conferir(isinstance(texto, str) and texto != "", "TODO 5: no limite de passos, devolva um aviso em texto.")
+    print("  Respondeu direto, usou ferramentas e parou no limite.")
+
+
+VERIFICACOES = {
+    "simular": verificar_simular,
+    "jogar": verificar_jogar,
+    "ligar": verificar_ligar,
+    "observar": verificar_observar,
+    "ciclo": verificar_ciclo,
+}
+
+
+def verificar(agente, passo):
+    if passo == "tudo":
+        for nome in VERIFICACOES:
+            verificar(agente, nome)
+        print("Agente completo. Agora converse com ele: uv run --locked prototipo.py --modo aluno --posicao A")
+    else:
+        VERIFICACOES[passo](agente)
+        print(f"OK: {passo}")
