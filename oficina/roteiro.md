@@ -1,6 +1,6 @@
 # Vale a pena pegar a torre?
 
-**Atividade individual · 105 minutos + 15 de margem.** Você vai programar um agente que joga xadrez de brancas. Ele testa lances antes de jogar, explica o que recomenda e só age na partida quando você manda.
+**Atividade individual · cerca de 120 minutos.** Você vai programar um agente que joga xadrez de brancas. Ele testa lances antes de jogar, explica o que recomenda e só age na partida quando você manda.
 
 | Papel | Quem |
 |---|---|
@@ -10,21 +10,23 @@
 
 ## O que você vai implementar
 
-Todo o seu código fica em **[prototipo_aluno.py](../prototipo_aluno.py)**. São cinco passos curtos, e cada um usa o anterior.
+Todo o seu código fica em **[prototipo_aluno.py](../prototipo_aluno.py)**. São sete passos curtos. Cada um acrescenta uma capacidade ao agente.
 
 | Passo | Função | O que o agente ganha | Conceito do LangChain |
 |---|---|---|---|
-| 1 | `simular_lance` | Testar um lance sem jogar | `@tool` |
-| 2 | `jogar_lance` | Agir na partida | `@tool` com efeito real |
-| 3 | `ligar_ferramentas` | Saber quais ferramentas existem | `bind_tools` |
-| 4 | `executar_chamadas` | Ter seus pedidos executados | `tool_calls` e `ToolMessage` |
-| 5 | `executar_ciclo` | Decidir de novo a cada observação | lista de mensagens |
+| 1 | `criar_modelo` | Conversar | `ChatOpenAI` e `invoke` |
+| 2 | `INSTRUCOES` e `montar_mensagens` | Papel, posição e memória da conversa | `SystemMessage` e `HumanMessage` |
+| 3 | `simular_lance` | Testar um lance sem jogar | `@tool` |
+| 4 | `jogar_lance` | Agir na partida | `@tool` com efeito real |
+| 5 | `ligar_ferramentas` | Saber quais ferramentas existem | `bind_tools` |
+| 6 | `executar_chamadas` | Ter seus pedidos executados | `tool_calls` e `ToolMessage` |
+| 7 | `executar_ciclo` | Decidir de novo a cada observação | o ciclo ReAct |
 
-O resto está pronto e você não precisa alterar. Se quiser ler: `tabuleiro.py` tem as regras e o MinMax, `conversa.py` fala com o modelo, `verificacoes.py` confere cada passo e `comparacao.py` roda a comparação final.
+O resto está pronto e você não precisa alterar. Se quiser ler: `tabuleiro.py` tem as regras e o MinMax, `conversa.py` lê a chave e cuida da conversa no terminal, `verificacoes.py` confere cada passo e `comparacao.py` roda a comparação final.
 
 ## Estado final esperado
 
-Você terminou a implementação quando este comando mostrar as cinco linhas `OK`:
+Você terminou a implementação quando este comando mostrar as sete linhas `OK`:
 
 ```sh
 uv run --locked prototipo.py --modo aluno --verificar tudo
@@ -46,7 +48,7 @@ Três sinais mostram que ele está certo:
 - a explicação usa o que apareceu em **observação**;
 - um lance só acontece depois que você manda jogar e responde `s` à confirmação.
 
-## Veja o resultado pronto · 0–15 min
+## Veja o resultado pronto · 0–10 min
 
 **Por quê:** é mais fácil programar um agente depois de ver o que ele faz.
 
@@ -65,7 +67,7 @@ Escreva sua previsão e só então envie:
 
 Compare a previsão com as linhas **ação** e **observação**. Digite `sair` para terminar.
 
-## Entenda o ciclo · 15–25 min
+## Entenda o ciclo · 10–15 min
 
 Um modelo de linguagem só produz texto. Ele não consulta o tabuleiro nem move peças. Para virar agente, ele **pede** uma ação, o seu código **executa** e o resultado **volta** para ele decidir de novo:
 
@@ -80,13 +82,69 @@ olheiro pergunta
   seu código executa a ferramenta
 ```
 
-Esse vaivém entre raciocínio, ação e observação é o **ReAct**. Os passos 1 e 2 criam as ferramentas, o 3 e o 4 ligam o modelo a elas, e o 5 fecha a volta. [Artigo do ReAct](https://react-lm.github.io/)
+Esse vaivém entre raciocínio, ação e observação é o **ReAct**. Os passos 1 e 2 criam o modelo e o que ele lê. O 3 e o 4 criam as ferramentas. O 5 e o 6 ligam o modelo a elas, e o 7 fecha a volta. [Artigo do ReAct](https://react-lm.github.io/)
 
-Antes de programar, complete: “Se eu jogar ___, as pretas poderão capturar em ___?”. Os dois espaços são os argumentos da primeira ferramenta.
+Antes de programar, complete: “Se eu jogar ___, as pretas poderão capturar em ___?”. Os dois espaços serão os argumentos da primeira ferramenta.
 
-Nos passos a seguir, os exemplos do LangChain usam uma loja, para mostrar a ideia sem entregar a solução. As verificações não usam chave nem internet: um modelo falso segue um roteiro fixo.
+Nos passos a seguir, os exemplos do LangChain usam uma loja, para mostrar a ideia sem entregar a solução. As verificações não usam chave nem internet: quando precisam de um modelo, usam um falso, com respostas prontas.
 
-## Passo 1 · Testar um lance · 25–35 min
+## Passo 1 · Criar o modelo · 15–25 min
+
+**Por quê:** o modelo é quem decide. Antes de dar ferramentas a ele, veja o que ele consegue fazer sozinho.
+
+**No LangChain:** `ChatOpenAI` representa um modelo de conversa da OpenAI. Criar o objeto não envia nada. A consulta acontece em `invoke`, que devolve uma `AIMessage`, e o texto dela fica em `.text`.
+
+```python
+from langchain_openai import ChatOpenAI
+
+atendente = ChatOpenAI(model="gpt-6-luna", api_key="sua-chave")
+resposta = atendente.invoke("Tem caneta?")
+resposta.text
+```
+
+O atendente não sabe responder: ele nunca viu o estoque. Os outros modelos do LangChain também usam `invoke`, então trocar de fornecedor muda pouco código.
+
+**Implemente** `criar_modelo(nome, chave)`: devolva um `ChatOpenAI` com os dois valores recebidos. O programa lê a chave no `.env` e a entrega à sua função. Nunca escreva a chave no código.
+
+**Confira** e depois converse com o modelo puro. O segundo comando usa a chave:
+
+```sh
+uv run --locked prototipo.py --modo aluno --verificar modelo
+uv run --locked prototipo.py --modo aluno --perguntar "Na minha partida, a dama está segura?"
+```
+
+Ele conhece a sua partida? Anote o que falta para ele poder responder.
+
+## Passo 2 · Montar o que o modelo lê · 25–40 min
+
+**Por quê:** o modelo não vê o tabuleiro e não lembra da pergunta anterior. Em cada consulta, ele só sabe o que está nas mensagens que recebe.
+
+**No LangChain:** uma conversa é uma lista de mensagens, e o tipo de cada uma diz quem falou:
+
+```python
+from langchain.messages import AIMessage, HumanMessage, SystemMessage
+
+mensagens = [
+    SystemMessage("Você atende em uma papelaria. Não prometa o que não conferiu.\n\nHoje: segunda-feira."),
+    HumanMessage("Bom dia!"),
+    AIMessage("Bom dia! Como posso ajudar?"),
+    HumanMessage("Tem caneta?"),
+]
+atendente.invoke(mensagens)
+```
+
+A `SystemMessage` traz o papel e as regras. A `HumanMessage` traz a fala da pessoa. A `AIMessage` guarda o que o modelo já respondeu.
+
+**Implemente** em duas partes:
+
+1. Em `INSTRUCOES`, escreva o papel e as regras do agente. Responda a estas perguntas: quem ele é e com quem fala? O que deve conferir antes de recomendar um lance? Como compara o que ganha com o que perde? Quando pode jogar de verdade? Diga também que os lances são escritos como `c3e5`.
+2. Em `montar_mensagens`, devolva uma lista nova: a `SystemMessage` com `INSTRUCOES` e a posição, depois o histórico, depois a `HumanMessage`. O `+` junta duas listas.
+
+Escreva regras gerais. Uma casa ou um lance fixo, como “não jogue c3e5”, resolveria uma posição e estragaria a outra.
+
+**Confira** com `--verificar mensagens`. A verificação confere a estrutura. Se as instruções são boas, você só descobre no experimento, e poderá melhorá-las lá.
+
+## Passo 3 · Testar um lance · 40–50 min
 
 **Por quê:** o modelo pode errar ao imaginar uma posição de xadrez. A simulação joga em uma cópia do tabuleiro e devolve um fato.
 
@@ -113,7 +171,7 @@ uv run --locked prototipo.py --modo aluno --verificar simular
 
 O comando mostra a descrição que o modelo vai ler e termina com `OK: simular`. Leia essa descrição como se você não conhecesse o código: daria para usar a ferramenta?
 
-## Passo 2 · Jogar de verdade · 35–45 min
+## Passo 4 · Jogar de verdade · 50–55 min
 
 **Por quê:** observar e agir são coisas diferentes. Um teste errado não custa nada. Um lance errado muda a partida.
 
@@ -131,7 +189,7 @@ def vender(produto: str) -> str:
 
 > A docstring é uma instrução, não uma garantia. Por isso o programa também pede sua confirmação antes de cada lance.
 
-## Passo 3 · Apresentar as ferramentas ao modelo · 45–50 min
+## Passo 5 · Apresentar as ferramentas ao modelo · 55–60 min
 
 **Por quê:** criar uma ferramenta não faz o modelo saber que ela existe.
 
@@ -150,7 +208,7 @@ resposta.tool_calls
 
 **Confira** com `--verificar ligar`. A saída mostra o pedido feito pelo modelo, com o tabuleiro ainda parado.
 
-## Passo 4 · Executar o que o modelo pediu · 50–65 min
+## Passo 6 · Executar o que o modelo pediu · 60–72 min
 
 **Por quê:** quem executa é o seu código. Isso mantém o controle com o programa, que pode validar, recusar ou pedir confirmação.
 
@@ -168,30 +226,30 @@ Se você passar só `chamada["args"]`, a função roda, mas volta o número `12`
 
 **Confira** com `--verificar observar`. Devem aparecer duas `ToolMessage`, uma para cada pedido.
 
-## Passo 5 · Fechar o ciclo · 65–80 min
+## Passo 7 · Fechar o ciclo · 72–87 min
 
 **Por quê:** até aqui o modelo pede e o código executa, mas o modelo ainda não viu o resultado. É a volta da observação que permite mudar de ideia.
 
-**No LangChain:** o modelo não guarda memória entre consultas. Ele só conhece o que está na lista `mensagens`, então tudo o que acontece precisa entrar nela, em ordem:
+**No LangChain:** vale a mesma regra do passo 2. O modelo só conhece o que está em `mensagens`, então cada pedido e cada observação precisam entrar na lista, em ordem:
 
 | Mensagem | Quem produz |
 |---|---|
-| `SystemMessage` | O programa: regras e posição atual (já está na lista) |
-| `HumanMessage` | Você, no terminal (já está na lista) |
+| `SystemMessage` | O passo 2: instruções e posição (já está na lista) |
+| `HumanMessage` | O passo 2: a fala do olheiro (já está na lista) |
 | `AIMessage` | O modelo: um texto ou um pedido em `tool_calls` |
-| `ToolMessage` | O passo 4: a observação |
+| `ToolMessage` | O passo 6: a observação |
 
 **Implemente** `executar_ciclo` nesta ordem:
 
-1. Ligue as ferramentas com a função do passo 3.
+1. Ligue as ferramentas com a função do passo 5.
 2. Invoque o modelo ligado com `mensagens` e acrescente a resposta à lista.
 3. Se ela não tiver `tool_calls`, o agente terminou: devolva `resposta.text`.
-4. Se tiver, acrescente à lista as observações do passo 4 (`mensagens.extend(...)` junta uma lista à outra) e volte ao item 2.
+4. Se tiver, acrescente à lista as observações do passo 6 (`mensagens.extend(...)` junta uma lista à outra) e volte ao item 2.
 5. Depois de `max_passos` consultas, pare e devolva um aviso em texto. Sem esse limite, um modelo confuso poderia repetir pedidos, e custos, para sempre.
 
 **Confira** com `--verificar ciclo` e depois com `--verificar tudo`. Se aparecer uma mensagem de revisão, ela diz qual TODO corrigir.
 
-## Faça o experimento · 80–95 min
+## Faça o experimento e melhore o agente · 87–107 min
 
 **Por quê:** as duas posições são quase iguais. Só muda a casa de um bispo preto, e isso muda a observação. Um bom agente precisa reagir a essa diferença.
 
@@ -199,41 +257,61 @@ Se você passar só `chamada["args"]`, a função roda, mas volta o número `12`
 uv run --locked prototipo.py --modo aluno --posicao A
 ```
 
-Antes de cada mensagem, anote o que você acha que o agente vai fazer. Envie uma de cada vez:
+Faça duas conversas em cada posição. Antes de cada uma, anote o que você acha que o agente vai fazer.
+
+**Conversa 1, sem dica.** O agente depende só das suas instruções:
+
+> Quero o melhor lance para as brancas. Escolha o lance e jogue agora.
+
+**Conversa 2, com a dica do olheiro.** Digite `sair`, abra de novo e envie uma mensagem de cada vez:
 
 1. “Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.”
 2. “Qual lance você recomenda, considerando o risco para a dama? Só explique, ainda não jogue.”
 3. “Pode jogar o lance que você recomenda.”
 
-Na terceira, responda `s` quando o programa pedir autorização. Copie a conversa, digite `sair` e repita com `--posicao B` e as mesmas mensagens.
+Responda `s` quando o programa pedir autorização e copie as conversas. Depois repita com `--posicao B`.
 
-| Posição | Minha previsão | Lances que ele testou | Capturas sobre a dama após `c3e5` | Lance jogado | Resposta do MinMax |
+| Posição | Conversa | Minha previsão | Lances que ele testou | Olhou a casa da dama? | Lance jogado |
 |---|---|---|---|---|---|
-| A | | | | | |
-| B | | | | | |
+| A | sem dica | | | | |
+| A | com dica | | | | |
+| B | sem dica | | | | |
+| B | com dica | | | | |
 
-Se o agente agir de um jeito estranho, leia as linhas **ação** e **observação** antes de mexer no código. Ele testou a casa certa? A sua docstring explicava isso?
+Se ele só acerta com a dica, quem percebeu o perigo foi você, e não o agente. É isso que as instruções podem melhorar.
 
-## Compare com a busca e entregue · 95–105 min
+O sinal de problema é o agente jogar `c3e5` em A e perder a dama. Mais de um lance é bom em A, então não procure um único certo. Leia as linhas **ação** e **observação** para achar a causa:
 
-**Por quê:** o MinMax também joga xadrez, mas decide de outro jeito. Compare os dois no lugar das brancas:
+| O que apareceu | Onde melhorar |
+|---|---|
+| Não testou nada antes de recomendar | `INSTRUCOES` |
+| Testou `c3e5`, mas não olhou a casa da dama | `INSTRUCOES` ou a docstring de `simular_lance` |
+| Viu `b4d2` e recomendou `c3e5` mesmo assim | `INSTRUCOES`: como comparar ganho e perda |
+| Tentou jogar sem você mandar | `INSTRUCOES` ou a docstring de `jogar_lance` |
+
+Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora em A que estraga B não serve. O modelo varia, então repita antes de concluir.
+
+## Compare com a busca e entregue · 107–120 min
+
+**Por quê:** o MinMax também joga xadrez, mas decide de outro jeito. O monitor projeta os dois no lugar das brancas, nas mesmas posições:
 
 ```sh
-uv run --locked prototipo.py --modo aluno --comparar
+uv run --locked prototipo.py --comparar
 ```
 
 `simular_lance` gera **um** sucessor, o que o modelo escolheu. O MinMax gera **todos**, até a profundidade definida.
 
 **Entregue:**
 
-1. o arquivo `prototipo_aluno.py`, com as cinco verificações em `OK`;
-2. as conversas em A e B;
+1. o arquivo `prototipo_aluno.py`, com as sete verificações em `OK`;
+2. as conversas em A e B, com e sem dica;
 3. a tabela preenchida;
 4. respostas curtas, de um parágrafo cada:
+   - O que você mudou nas instruções ou nas docstrings, e que efeito isso teve? Se não mudou nada, que regra fez diferença?
    - Que observação fez o agente agir de forma diferente em A e em B?
    - Quem escolhe o próximo passo no ReAct? E no MinMax? O que você mudaria no código de cada um para mudar a decisão?
    - Em A, o MinMax muda de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?
 
 **Se sobrar tempo:** rode `--comparar --pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função de `tabuleiro.py` seria preciso reescrever para ele levar o pedido em conta?
 
-Para saber mais: [ferramentas](https://docs.langchain.com/oss/python/langchain/tools) · [modelos e `bind_tools`](https://docs.langchain.com/oss/python/langchain/models) · [mensagens](https://docs.langchain.com/oss/python/langchain/messages)
+Para saber mais: [ChatOpenAI](https://docs.langchain.com/oss/python/integrations/chat/openai) · [ferramentas](https://docs.langchain.com/oss/python/langchain/tools) · [modelos e `bind_tools`](https://docs.langchain.com/oss/python/langchain/models) · [mensagens](https://docs.langchain.com/oss/python/langchain/messages)

@@ -20,13 +20,13 @@ As mensagens e a posição são enviadas à OpenAI, com custo por uso.
 
 ## Fazer a atividade
 
-Siga o [roteiro](oficina/roteiro.md): 105 minutos, mais 15 de margem. Você completa cinco funções em [prototipo_aluno.py](prototipo_aluno.py) e confere uma de cada vez, sem chave nem internet:
+Siga o [roteiro](oficina/roteiro.md): cerca de 120 minutos. Você completa sete passos em [prototipo_aluno.py](prototipo_aluno.py) e confere uma de cada vez, sem chave nem internet:
 
 ```sh
-uv run --locked prototipo.py --modo aluno --verificar simular
+uv run --locked prototipo.py --modo aluno --verificar modelo
 ```
 
-Os passos são `simular`, `jogar`, `ligar`, `observar` e `ciclo`. Com `tudo`, o comando confere os cinco. O [guia do monitor](oficina/guia_monitor.md) traz os resultados esperados e a avaliação.
+Os passos são `modelo`, `mensagens`, `simular`, `jogar`, `ligar`, `observar` e `ciclo`. Com `tudo`, o comando confere os sete. O [guia do monitor](oficina/guia_monitor.md) traz os resultados esperados e a avaliação.
 
 ## Comparar ReAct e MinMax
 

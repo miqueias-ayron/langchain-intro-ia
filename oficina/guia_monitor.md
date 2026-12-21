@@ -1,6 +1,6 @@
 # Guia do monitor
 
-A atividade é **individual**. O aluno é o olheiro e programa o agente das brancas em [prototipo_aluno.py](../prototipo_aluno.py), seguindo o [roteiro](roteiro.md). As pretas usam MinMax. A [solução](../referencia/prototipo_resolvido.py) tem as mesmas cinco funções.
+A atividade é **individual**. O aluno é o olheiro e programa o agente das brancas em [prototipo_aluno.py](../prototipo_aluno.py), seguindo o [roteiro](roteiro.md). As pretas usam MinMax. A [solução](../referencia/prototipo_resolvido.py) tem as mesmas sete partes.
 
 ## Antes da aula
 
@@ -12,17 +12,19 @@ uv run --locked prototipo.py --verificar tudo
 uv run --locked prototipo.py --posicao A
 ```
 
-O primeiro teste não usa chave. Os cinco passos do aluno também não: a chave só é necessária na demonstração, no experimento e na comparação. Se a internet falhar, a implementação pode continuar.
+O primeiro teste não usa chave. As verificações dos sete passos também não: a chave só é necessária na demonstração, no `--perguntar` do passo 1, no experimento e na comparação. Se a internet falhar, a implementação pode continuar.
 
-## Por que cinco passos
+## Por que sete passos
 
 | Passo | Ideia que o aluno precisa levar | Erro comum e o que perguntar |
 |---|---|---|
-| 1 · `simular` | O modelo só conhece a ferramenta pelo nome, argumentos e docstring | Docstring vaga. “Só com esse texto, você saberia que casa informar?” |
-| 2 · `jogar` | Observar é diferente de agir | Não avisar que é definitivo. “O que impede o modelo de jogar cedo demais?” |
-| 3 · `ligar` | `bind_tools` devolve outro modelo e não executa nada | Ignorar o retorno. “Qual variável conhece as ferramentas?” |
-| 4 · `observar` | O modelo pede e o código executa | Usar `chamada["args"]`. “Como o modelo sabe qual pedido foi respondido?” |
-| 5 · `ciclo` | O modelo só sabe o que está em `mensagens` | Não guardar a resposta ou a observação. “O que o modelo leu na segunda consulta?” |
+| 1 · `modelo` | O modelo sozinho conversa, mas não conhece a partida | Escrever a chave no código. “O que acontece se este arquivo for publicado?” |
+| 2 · `mensagens` | O modelo só sabe o que está na lista, a cada consulta | Esquecer o histórico. “Como ele vai saber o que é ‘o lance que você recomenda’?” |
+| 3 · `simular` | O modelo só conhece a ferramenta pelo nome, argumentos e docstring | Docstring vaga. “Só com esse texto, você saberia que casa informar?” |
+| 4 · `jogar` | Observar é diferente de agir | Não avisar que é definitivo. “O que impede o modelo de jogar cedo demais?” |
+| 5 · `ligar` | `bind_tools` devolve outro modelo e não executa nada | Ignorar o retorno. “Qual variável conhece as ferramentas?” |
+| 6 · `observar` | O modelo pede e o código executa | Usar `chamada["args"]`. “Como o modelo sabe qual pedido foi respondido?” |
+| 7 · `ciclo` | O modelo só sabe o que está em `mensagens` | Não guardar a resposta ou a observação. “O que o modelo leu na segunda consulta?” |
 
 Cada `--verificar` testa um passo, mostra o que o LangChain produziu e aponta o TODO a revisar.
 
@@ -40,11 +42,17 @@ Em A há mais de uma resposta boa. `c3b4` captura o bispo que ameaça. `d2d8` d�
 
 O modelo varia. Em testes de 21/12/2026 com `gpt-6-luna`, ele evitou `c3e5` em quase todas as execuções em A e o escolheu em todas em B. Se um aluno receber `c3e5` em A, peça que ele procure a causa: a casa testada, a docstring ou uma observação ignorada.
 
-As instruções gerais do agente ficam em `INSTRUCOES`, no arquivo `conversa.py`. Elas pedem que ele confira a dama e as outras peças valiosas. Mesmo assim ele pode tentar jogar antes da hora. A confirmação no terminal existe para isso e rende uma boa discussão sobre instrução e garantia.
+### Instruções do aluno
+
+No passo 2, cada aluno escreve suas `INSTRUCOES`. A verificação confere só a estrutura, então instruções vagas passam e o problema aparece no experimento. Isso é proposital. Em um teste com instruções curtas, sem dizer que peças conferir, o agente jogou `c3e5` em A em 5 de 6 conversas sem dica. Com as três mensagens do olheiro, evitou o erro nas 6. Com as instruções da solução, evitou nas duas situações. Por isso o experimento tem uma conversa sem dica: ela mostra o que depende só do agente.
+
+Não entregue o texto da solução. Pergunte: “O que ele observou? Que regra geral teria feito ele olhar para a dama?”. Se o aluno escrever um lance ou uma casa fixa, peça que rode a outra posição.
+
+Mesmo com boas instruções, o agente pode tentar jogar antes da hora. A confirmação no terminal existe para isso e rende uma boa discussão sobre instrução e garantia.
 
 ## Comparação com a busca
 
-`uv run --locked prototipo.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas. Se a turma usar a mesma chave, projete o comando uma vez em vez de pedir que todos rodem.
+`uv run --locked prototipo.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas. No roteiro, quem projeta é você: isso economiza tempo e consultas.
 
 | | MinMax | ReAct |
 |---|---|---|
@@ -72,11 +80,12 @@ Evite a conclusão de que o ReAct é a versão moderna da busca. Em xadrez, com 
 
 ## Avaliação
 
-- **Código:** `--verificar tudo` mostra cinco linhas `OK`.
+- **Código:** `--verificar tudo` mostra sete linhas `OK`.
 - **Controle:** nas duas primeiras mensagens, o tabuleiro não mudou.
 - **Evidência:** a justificativa do aluno cita uma observação que aparece na conversa.
+- **Melhoria:** ele liga uma mudança nas instruções ou docstrings ao efeito visto em A e B.
 - **Conceito:** ele explica que no ReAct o modelo escolhe o próximo passo e que no MinMax o algoritmo percorre todos os sucessores.
 
 Um lance bom com explicação errada mostra menos domínio do que um lance ruim bem diagnosticado.
 
-O tempo previsto ainda não foi medido com alunos. Se alguém travar, priorize os passos 1 a 5 e o experimento, e faça a comparação em conjunto.
+O tempo previsto ainda não foi medido com alunos. Se alguém travar, priorize os sete passos e uma rodada em A e B. A melhoria das instruções pode ficar para casa.
