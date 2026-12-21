@@ -22,7 +22,7 @@ Todo o seu código fica em **[prototipo_aluno.py](../prototipo_aluno.py)**. São
 | 6 | `executar_chamadas` | Ter seus pedidos executados | `tool_calls` e `ToolMessage` |
 | 7 | `executar_ciclo` | Decidir de novo a cada observação | o ciclo ReAct |
 
-O resto está pronto e você não precisa alterar. Se quiser ler: `tabuleiro.py` tem as regras e o MinMax, `conversa.py` lê a chave e cuida da conversa no terminal, `verificacoes.py` confere cada passo e `comparacao.py` roda a comparação final.
+O resto está pronto e você não precisa alterar. Se quiser ler: `tabuleiro.py` tem as regras e o MinMax, `conversa.py` lê a chave e cuida da conversa no terminal, `janela.py` desenha o tabuleiro, `verificacoes.py` confere cada passo e `comparacao.py` roda a comparação final.
 
 ## Estado final esperado
 
@@ -257,13 +257,15 @@ Se você passar só `chamada["args"]`, a função roda, mas volta o número `12`
 uv run --locked prototipo.py --modo aluno --posicao A
 ```
 
+Para ver as peças em um tabuleiro de verdade, acrescente `--janela` ao comando. A conversa é a mesma, e o chat mostra cada lance que o agente testou.
+
 Faça duas conversas em cada posição. Antes de cada uma, anote o que você acha que o agente vai fazer.
 
 **Conversa 1, sem dica.** O agente depende só das suas instruções:
 
 > Quero o melhor lance para as brancas. Escolha o lance e jogue agora.
 
-**Conversa 2, com a dica do olheiro.** Digite `sair`, abra de novo e envie uma mensagem de cada vez:
+**Conversa 2, com a dica do olheiro.** Saia, abra de novo e envie uma mensagem de cada vez:
 
 1. “Apenas simule a captura da torre pelo bispo e veja se a dama fica ameaçada. Não jogue.”
 2. “Qual lance você recomenda, considerando o risco para a dama? Só explique, ainda não jogue.”

@@ -16,7 +16,7 @@ Se ainda não houver um `.env`, copie `.env.example` para `.env` e preencha `OPE
 uv run --locked prototipo.py --posicao A
 ```
 
-As mensagens e a posição são enviadas à OpenAI, com custo por uso.
+Para usar o tabuleiro gráfico com chat, acrescente `--janela`. As mensagens e a posição são enviadas à OpenAI, com custo por uso.
 
 ## Fazer a atividade
 
