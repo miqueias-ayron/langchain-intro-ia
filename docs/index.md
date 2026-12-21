@@ -25,7 +25,7 @@ São sete passos curtos e um experimento final. Três participantes dividem o ta
 
 | Quem | O que faz |
 | --- | --- |
-| **Olheiro**: você | Orienta, questiona e autoriza o agente. Também pode intervir e mover as peças brancas |
+| **Olheiro**: você | Orienta, questiona e autoriza o agente. Também pode intervir: mover as peças brancas ou voltar um lance |
 | **Agente**: o que você vai programar | Testa, recomenda e joga de brancas quando você manda |
 | **MinMax**: já pronto | Responde pelas pretas a cada lance, seu ou do agente |
 
@@ -660,6 +660,8 @@ Com a janela aberta depois da conversa com dica:
 </figure>
 
 O modelo não viu os seus cliques. O programa contou a ele, pelas mensagens do passo 2: a `SystemMessage` leva a posição de agora com os lances já feitos, e o histórico ganha uma `HumanMessage` para cada lance seu.
+
+O botão **Voltar lance** desfaz o último lance das brancas e a resposta das pretas, e o agente é avisado do mesmo jeito. Use-o para testar outro caminho a partir da mesma posição.
 
 !!! question "Você sabe explicar?"
 

@@ -56,7 +56,7 @@ O agente deve perceber que `c3e5` ganha a torre e perde a dama, recomendar outro
 
 `O que mudou na partida desde a sua última recomendação? Qual lance você recomenda agora? Não jogue.`
 
-O agente deve contar os lances que você fez e recomendar a partir da posição atual.
+O agente deve contar os lances que você fez e recomendar a partir da posição atual. O botão **Voltar lance** desfaz a última jogada, e o agente também fica sabendo.
 
 Repita com `--posicao B`. Nela o bispo preto está em outra casa, a dama não corre risco e pegar a torre é o melhor lance.
 

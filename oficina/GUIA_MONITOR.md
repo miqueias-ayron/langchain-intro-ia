@@ -61,6 +61,8 @@ Na janela, o aluno pode mover as brancas sem passar pelo agente. O programa cont
 
 Isso rende uma boa discussão sobre memória. Em um teste em que os lances manuais não entravam no histórico, o agente recebia a posição nova e mesmo assim respondeu “nada mudou” nas 4 conversas. Com os lances nas mensagens, descreveu as mudanças e recomendou a partir da posição certa nas 8. Pergunte: “O modelo se lembrou ou leu?”.
 
+O botão **Voltar lance** segue a mesma ideia: desfaz o lance e acrescenta um aviso ao histórico. As mensagens antigas continuam lá, então é o aviso que diz ao modelo que aqueles lances não valem mais. Desfazer é um botão do olheiro, e não uma ferramenta do agente.
+
 ## Comparação com a busca
 
 `uv run --locked solucao.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas. No roteiro, quem projeta é você: isso economiza tempo e consultas.

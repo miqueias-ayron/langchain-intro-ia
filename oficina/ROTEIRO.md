@@ -4,7 +4,7 @@
 
 | Papel | Quem |
 |---|---|
-| Olheiro: orienta, questiona e autoriza o agente; também pode intervir e mover as brancas | Você |
+| Olheiro: orienta, questiona e autoriza o agente; também pode intervir: mover as brancas ou voltar um lance | Você |
 | Brancas: testa, recomenda e joga | O agente ReAct que você vai programar |
 | Pretas: respondem a cada lance, seu ou do agente | MinMax, já pronto |
 
@@ -280,7 +280,7 @@ Responda `s` quando o programa pedir autorização e copie as conversas. Depois 
 
 > O que mudou na partida desde a sua última recomendação? Qual lance você recomenda agora? Não jogue.
 
-O agente deve contar os lances que você fez e recomendar a partir de uma posição que ele não construiu. Ele não viu os cliques: o programa escreveu a nova posição na `SystemMessage` e cada lance seu no histórico, as mesmas mensagens do passo 2.
+O agente deve contar os lances que você fez e recomendar a partir de uma posição que ele não construiu. Ele não viu os cliques: o programa escreveu a nova posição na `SystemMessage` e cada lance seu no histórico, as mesmas mensagens do passo 2. O botão **Voltar lance** desfaz o último lance das brancas e a resposta das pretas, e também avisa o agente.
 
 Agora volte à tabela. Se ele só acerta com a dica, quem percebeu o perigo foi você, e não o agente. É isso que as instruções podem melhorar.
 
