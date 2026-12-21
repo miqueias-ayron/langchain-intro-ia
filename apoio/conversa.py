@@ -6,6 +6,8 @@ from dotenv import load_dotenv
 from langchain_core.tools import BaseTool
 from openai import OpenAIError
 
+from apoio.tabuleiro import descrever_fim
+
 MODELO_PADRAO = "gpt-6-luna"
 
 
@@ -65,4 +67,4 @@ def conversar(agente, modelo, partida):
             print(f"\nA OpenAI não concluiu a resposta ({type(erro).__name__}). Confira a chave, o limite e a internet.")
         if partida.board.fen() != posicao_anterior:
             partida.desenhar()
-    print(f"Partida encerrada: {partida.board.result()}.")
+    print(f"Partida encerrada. {descrever_fim(partida.board)}")

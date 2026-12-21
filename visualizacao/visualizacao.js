@@ -186,6 +186,7 @@ async function showRound(data) {
   explanation.className = "move-explanation";
   explanation.textContent = data.texto;
   message.append(explanation);
+  if (data.fim && data.jogadas.length) appendMessage("status", "Partida encerrada. " + data.fim);
   message.parentElement.scrollTop = message.parentElement.scrollHeight;
 }
 

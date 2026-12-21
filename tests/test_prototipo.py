@@ -16,7 +16,7 @@ from visualizacao import janela
 import prototipo_aluno
 from apoio.conversa import responder
 from referencia import prototipo_resolvido as referencia
-from apoio.tabuleiro import POSICOES, Partida, buscar_com_minmax
+from apoio.tabuleiro import POSICOES, Partida, buscar_com_minmax, descrever_fim
 from apoio.verificacoes import TESTAR_TORRE, ModeloFalso, pedido, sempre_autorizar, verificar
 
 
@@ -121,6 +121,24 @@ class Janela(unittest.TestCase):
         self.assertEqual((recomendacao.content, pergunta.content), ("Recomendo d2d8.", "E agora?"))
         self.assertIn("Joguei c3b4", aviso.content)
         self.assertIn("c5b4", aviso.content)
+
+    def test_fim_da_partida_chega_a_pagina_e_ao_agente(self):
+        modelo = ModeloFalso([AIMessage("Empatou.")])
+        with patch.dict(POSICOES, {"A": "1Q6/8/k7/8/8/2K5/8/8 w - - 0 1"}):
+            cliente = janela.criar_app(referencia, modelo, "A", sempre_autorizar).test_client()
+        dados = cliente.post("/lance", json={"lance": "c3b4"}).json
+        self.assertIn("afogamento", dados["fim"])
+        self.assertEqual(dados["movimentos"], [])
+        cliente.post("/chat", json={"mensagem": "E agora?"})
+        self.assertIn("A partida terminou. Empate por afogamento", modelo.consultas[0][0].content)
+
+    def test_descreve_cada_fim(self):
+        casos = [("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1", "vitória das brancas"), ("8/8/8/8/8/6k1/6q1/7K w - - 0 1", "vitória das pretas"),
+                 ("8/8/k7/8/8/2K5/8/8 w - - 0 1", "falta de peças")]
+        for fen, esperado in casos:
+            with self.subTest(fen=fen):
+                self.assertIn(esperado, descrever_fim(chess.Board(fen)))
+        self.assertIsNone(descrever_fim(chess.Board()))
 
     def test_erro_do_aluno_aparece_no_chat(self):
         cliente = janela.criar_app(prototipo_aluno, None, "A", sempre_autorizar).test_client()

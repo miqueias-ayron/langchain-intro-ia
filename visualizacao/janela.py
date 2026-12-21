@@ -7,7 +7,7 @@ from langchain.messages import HumanMessage
 from openai import OpenAIError
 
 from apoio.conversa import responder
-from apoio.tabuleiro import Partida
+from apoio.tabuleiro import Partida, descrever_fim
 
 PASTA = Path(__file__).resolve().parent
 ARQUIVOS = ["visualizacao.css", "visualizacao.js"]
@@ -76,6 +76,7 @@ def criar_app(agente, modelo, posicao, confirmar):
             texto=texto,
             testes=testes,
             jogadas=jogadas,
+            fim=descrever_fim(board),
         )
 
     @app.get("/")

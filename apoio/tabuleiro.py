@@ -67,6 +67,20 @@ def descrever_busca(busca):
             f"· saldo previsto das brancas {busca['saldo']:+d}")
 
 
+def descrever_fim(board):
+    """Diz como a partida terminou, ou devolve None se ela continua."""
+    if not board.is_game_over():
+        return None
+    if board.is_checkmate():
+        vencedor = "pretas" if board.turn == chess.WHITE else "brancas"
+        return f"Xeque-mate: vitória das {vencedor}."
+    if board.is_stalemate():
+        return "Empate por afogamento: quem joga não está em xeque e não tem lance legal."
+    if board.is_insufficient_material():
+        return "Empate por falta de peças para dar mate."
+    return "Empate por repetição ou por excesso de lances sem captura."
+
+
 class Partida:
     """Guarda a partida real. simular e jogar são as operações que o aluno transforma em ferramentas."""
 
@@ -108,6 +122,9 @@ class Partida:
             self.ja_jogou = True
             lances, busca = self.mover(movimento)
             resultado = {"lances": lances, "fen": self.board.fen()}
+            fim = descrever_fim(self.board)
+            if fim:
+                resultado["fim"] = fim
         self.registrar("jogar_lance", {"lance": lance}, resultado)
         if busca is not None and self.mostrar_passos:
             print(f"  MinMax      pretas: {descrever_busca(busca)}")
@@ -146,7 +163,12 @@ class Partida:
                 brancas.append(texto)
             else:
                 pretas.append(texto)
-        lances = [movimento.uci() for movimento in self.board.legal_moves]
+        fim = descrever_fim(self.board)
+        if fim:
+            opcoes = f"A partida terminou. {fim} Não há mais lances."
+        else:
+            lances = [movimento.uci() for movimento in self.board.legal_moves]
+            opcoes = f"Lances legais das brancas: {', '.join(lances)}."
         feitos = [movimento.uci() for movimento in self.board.move_stack]
         if feitos:
             situacao = f"Tabuleiro de agora, depois destes lances: {', '.join(feitos)}."
@@ -155,7 +177,7 @@ class Partida:
         return (f"{situacao}\n"
                 f"Brancas: {', '.join(brancas)}.\n"
                 f"Pretas: {', '.join(pretas)}.\n"
-                f"Lances legais das brancas: {', '.join(lances)}.\n"
+                f"{opcoes}\n"
                 f"FEN: {self.board.fen()}")
 
     def desenhar(self):
