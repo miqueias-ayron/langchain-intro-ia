@@ -3,6 +3,7 @@ from pathlib import Path
 
 import chess
 from flask import Flask, jsonify, request, send_from_directory
+from langchain.messages import HumanMessage
 from openai import OpenAIError
 
 from apoio.conversa import responder
@@ -47,6 +48,14 @@ def descrever_teste(board, passo):
     copia.push(lance)
     capturas = [descrever_movimento(copia, chess.Move.from_uci(captura)) for captura in passo["resultado"]["capturas"]]
     return {"lance": descrever_movimento(board, lance), "alvo": passo["argumentos"]["casa_alvo"], "capturas": capturas}
+
+
+def relatar_lance_manual(lances):
+    """Conta ao agente um lance feito no tabuleiro. Sem isso, ele só conheceria os lances que ele mesmo jogou."""
+    texto = f"Joguei {lances[0]} pelas brancas, direto no tabuleiro."
+    if len(lances) == 2:
+        texto += f" As pretas responderam {lances[1]}."
+    return HumanMessage(texto + " A posição mudou: o que foi dito antes valia para a posição anterior.")
 
 
 def criar_app(agente, modelo, posicao, confirmar):
@@ -122,6 +131,7 @@ def criar_app(agente, modelo, posicao, confirmar):
             return jsonify(detail="Jogue um lance legal das brancas."), 400
         board = partida.board.copy()
         lances, _ = partida.mover(movimento)
+        estado["historico"] = estado["historico"] + [relatar_lance_manual(lances)]
         return montar_resposta([], descrever_jogadas(board, lances), f"Você jogou {lances[0]}.")
 
     return app

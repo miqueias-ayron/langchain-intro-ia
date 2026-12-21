@@ -147,7 +147,13 @@ class Partida:
             else:
                 pretas.append(texto)
         lances = [movimento.uci() for movimento in self.board.legal_moves]
-        return (f"Brancas: {', '.join(brancas)}.\n"
+        feitos = [movimento.uci() for movimento in self.board.move_stack]
+        if feitos:
+            situacao = f"Tabuleiro de agora, depois destes lances: {', '.join(feitos)}."
+        else:
+            situacao = "Tabuleiro de agora. Nenhum lance foi feito ainda."
+        return (f"{situacao}\n"
+                f"Brancas: {', '.join(brancas)}.\n"
                 f"Pretas: {', '.join(pretas)}.\n"
                 f"Lances legais das brancas: {', '.join(lances)}.\n"
                 f"FEN: {self.board.fen()}")

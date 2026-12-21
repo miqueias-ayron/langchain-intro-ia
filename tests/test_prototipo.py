@@ -109,6 +109,19 @@ class Janela(unittest.TestCase):
         cliente.get("/").close()
         self.assertEqual(cliente.get("/movimentos").json["fen"], inicio)
 
+    def test_agente_fica_sabendo_do_lance_manual(self):
+        modelo = ModeloFalso([AIMessage("Recomendo d2d8."), AIMessage("A posição mudou.")])
+        cliente = janela.criar_app(referencia, modelo, "A", sempre_autorizar).test_client()
+        cliente.post("/chat", json={"mensagem": "O que recomenda?"})
+        fen = cliente.post("/lance", json={"lance": "c3b4"}).json["fen"]
+        cliente.post("/chat", json={"mensagem": "E agora?"})
+        sistema, _, recomendacao, aviso, pergunta = modelo.consultas[1]
+        self.assertIn(fen, sistema.content)
+        self.assertIn("depois destes lances: c3b4, c5b4.", sistema.content)
+        self.assertEqual((recomendacao.content, pergunta.content), ("Recomendo d2d8.", "E agora?"))
+        self.assertIn("Joguei c3b4", aviso.content)
+        self.assertIn("c5b4", aviso.content)
+
     def test_erro_do_aluno_aparece_no_chat(self):
         cliente = janela.criar_app(prototipo_aluno, None, "A", sempre_autorizar).test_client()
         with self.assertLogs("visualizacao.janela", level="ERROR"):
