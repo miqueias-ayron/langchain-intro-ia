@@ -1,8 +1,25 @@
 # Agente de Xadrez com LangChain: Material do Professor
 
+> [!IMPORTANT]
+> **Comece pela página da atividade: [miqueias-ayron.github.io/langchain-intro-ia](https://miqueias-ayron.github.io/langchain-intro-ia/)**
+>
+> É o que o aluno vai ler, do primeiro passo à entrega. Não precisa instalar nada.
+
+[![Tabuleiro à esquerda e chat à direita. O agente testou o bispo capturando a torre e avisou que a dama ficaria exposta.](docs/imagens/simulacao-a.png)](https://miqueias-ayron.github.io/langchain-intro-ia/)
+
 Atividade individual em que o aluno programa um agente ReAct com LangChain. O agente joga de brancas, testa lances antes de jogar e só age quando o aluno manda. O aluno é o olheiro: orienta e autoriza, mas também pode intervir e mover as brancas no tabuleiro. O agente percebe a mudança e recomenda a partir da nova posição, mesmo sem ter participado dela. As pretas usam o MinMax da `aigyminsper`, e no fim o aluno compara as duas formas de decidir.
 
-![Tabuleiro à esquerda e chat à direita. O agente testou o bispo capturando a torre e avisou que a dama ficaria exposta.](docs/imagens/simulacao-a.png)
+## Sumário
+
+| Se você quer | Vá para |
+| --- | --- |
+| Ver a atividade como o aluno vê | [Página da atividade](https://miqueias-ayron.github.io/langchain-intro-ia/) |
+| Rodar o agente pronto com a sua chave | [Rode em poucos minutos](#rode-em-poucos-minutos) |
+| Ver o código de cada passo e o conceito do LangChain | [O que o aluno implementa](#o-que-o-aluno-implementa) |
+| Ver a comparação com o MinMax | [Compare com a busca](https://miqueias-ayron.github.io/langchain-intro-ia/#busca) |
+| Aplicar em aula, com os tempos | [Roteiro](oficina/ROTEIRO.md) e [guia do monitor](oficina/GUIA_MONITOR.md) |
+| Ver o repositório que o aluno copia | [langchain-intro-ia-aluno](https://github.com/miqueias-ayron/langchain-intro-ia-aluno) |
+| Mexer no projeto | [Arquivos](#arquivos), [alterar a página](#alterar-a-página) e [testar](#testar) |
 
 ## Rode em poucos minutos
 
