@@ -1,7 +1,7 @@
 # Agente de Xadrez com LangChain: Material do Professor
 
 > [!IMPORTANT]
-> **Esta é página da atividade: [miqueias-ayron.github.io/langchain-intro-ia](https://miqueias-ayron.github.io/langchain-intro-ia/)**
+> **Esta é a página da atividade: [miqueias-ayron.github.io/langchain-intro-ia](https://miqueias-ayron.github.io/langchain-intro-ia/)**
 >
 > É o que o aluno vai ler, do primeiro passo à entrega. Não precisa instalar nada.
 
