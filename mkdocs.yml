@@ -56,6 +56,7 @@ nav:
       - "Atividade proposta": https://insper.github.io/ia_bcc/aulas/12_csp/
     - "Ambientes competitivos":
       - "Jogos de tabuleiro e busca competitiva": https://insper.github.io/ia_bcc/aulas/13_jogos/
+    - "ReAct e LangChain":
       - "Agentes ReAct com LangChain": index.md
     - "Revisão da prova":
       - "Exercício de Revisão da Prova": https://insper.github.io/ia_bcc/aulas/16_revisao_prova/
