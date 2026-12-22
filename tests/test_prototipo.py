@@ -71,6 +71,7 @@ class Conversa(unittest.TestCase):
         self.assertEqual(len(self.partida.board.move_stack), 4)
         self.assertIn("depois destes lances: c3b4, c5b4.", consultas[1][-1].content)
         self.assertIn("Lances legais das brancas", self.ultima_observacao())
+        self.assertIn("ela fica antiga", consultas[1][0].content)  # A mensagem de sistema ainda traz a posição inicial.
 
     def test_interromper_para_antes_do_proximo_lance(self):
         class ModeloInterrompido(ModeloFalso):

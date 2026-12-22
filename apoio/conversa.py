@@ -11,6 +11,12 @@ from apoio.tabuleiro import Interrompido, descrever_fim
 
 MODELO_PADRAO = "gpt-6-luna"
 
+# A mensagem de sistema não muda enquanto o agente joga vários lances. Sem este aviso, ele pode confundir as posições.
+AVISO_DA_POSICAO = (
+    "Esta é a posição de quando o olheiro enviou a última mensagem. "
+    "Se você jogar ou voltar lances agora, ela fica antiga: vale a última posição que uma ferramenta devolveu.\n"
+)
+
 
 def carregar_modelo(agente):
     """Lê a chave no .env e pede ao código do aluno que crie o modelo."""
@@ -42,7 +48,7 @@ def responder(agente, modelo, partida, historico, mensagem):
     """Passa uma mensagem do olheiro pelo ciclo do agente. Devolve a resposta e o novo histórico."""
     partida.interrompida = False
     ferramentas = montar_ferramentas(agente, partida)
-    mensagens = agente.montar_mensagens(partida.descrever(), historico, mensagem)
+    mensagens = agente.montar_mensagens(AVISO_DA_POSICAO + partida.descrever(), historico, mensagem)
     try:
         resposta = agente.executar_ciclo(modelo, mensagens, ferramentas)
     except (Interrompido, KeyboardInterrupt):
