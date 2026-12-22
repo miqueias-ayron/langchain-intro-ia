@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Árvore do MinMax</title>
+  <link rel="icon" href="pecas/tabuleiro.ico">
+  <link rel="stylesheet" href="visualizacao.css">
+  <link rel="stylesheet" href="arvore.css">
+  <script defer src="tabuleiro.js"></script>
+  <script defer src="arvore.js"></script>
+</head>
+<body>
+  <main>
+    <div id="board" role="group" aria-label="Tabuleiro de xadrez"></div>
+    <section class="chat" aria-label="Árvore do MinMax">
+      <header>
+        <div class="depth" role="group" aria-label="Profundidade da busca">
+          <span>Profundidade</span>
+          <button type="button" data-depth="1">1</button>
+          <button type="button" data-depth="2">2</button>
+        </div>
+        <p id="summary" aria-live="polite"></p>
+        <div id="map" aria-hidden="true"></div>
+      </header>
+      <div id="tree"></div>
+      <footer>Saldo de material: positivo é bom para as brancas.</footer>
+    </section>
+  </main>
+</body>
+</html>

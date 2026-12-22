@@ -10,7 +10,7 @@ from apoio.conversa import responder
 from apoio.tabuleiro import Partida, descrever_fim
 
 PASTA = Path(__file__).resolve().parent
-ARQUIVOS = ["visualizacao.css", "visualizacao.js"]
+ARQUIVOS = ["tabuleiro.js", "visualizacao.css", "visualizacao.js", "arvore.css", "arvore.js"]
 
 
 def descrever_movimento(board, movimento):
@@ -59,6 +59,19 @@ def relatar_lance_manual(lances):
     return HumanMessage(texto + " A posição mudou: o que foi dito antes valia para a posição anterior.")
 
 
+def servir_arquivos(app):
+    """Entrega o estilo, os scripts e as peças às páginas."""
+    @app.get("/<nome>")
+    def arquivo(nome):
+        if nome not in ARQUIVOS:
+            return "", 404
+        return send_from_directory(PASTA, nome)
+
+    @app.get("/pecas/<nome>")
+    def peca(nome):
+        return send_from_directory(PASTA / "pecas", nome)
+
+
 def criar_app(agente, modelo, posicao, confirmar):
     app = Flask(__name__, static_folder=None)
     estado = {}
@@ -85,15 +98,7 @@ def criar_app(agente, modelo, posicao, confirmar):
         comecar()
         return send_from_directory(PASTA, "index.html")
 
-    @app.get("/<nome>")
-    def arquivo(nome):
-        if nome not in ARQUIVOS:
-            return "", 404
-        return send_from_directory(PASTA, nome)
-
-    @app.get("/pecas/<nome>")
-    def peca(nome):
-        return send_from_directory(PASTA / "pecas", nome)
+    servir_arquivos(app)
 
     @app.get("/movimentos")
     def movimentos():
@@ -143,12 +148,17 @@ def criar_app(agente, modelo, posicao, confirmar):
     return app
 
 
+def mostrar(app, titulo):
+    import webview
+
+    webview.create_window(titulo, app, width=1100, height=720, min_size=(420, 520), background_color="#171717")
+    webview.start(icon=str(PASTA / "pecas" / "tabuleiro.ico"))
+
+
 def abrir_janela(agente, modelo, posicao):
     import webview
 
     def confirmar(lance):
         return webview.windows[0].create_confirmation_dialog("Autorizar o lance", f"O agente quer jogar {lance}. Autoriza?")
 
-    app = criar_app(agente, modelo, posicao, confirmar)
-    webview.create_window("Xadrez", app, width=1100, height=720, min_size=(420, 520), background_color="#171717")
-    webview.start(icon=str(PASTA / "pecas" / "tabuleiro.ico"))
+    mostrar(criar_app(agente, modelo, posicao, confirmar), "Xadrez")

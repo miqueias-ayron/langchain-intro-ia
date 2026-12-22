@@ -1,0 +1,26 @@
+/* Complementa visualizacao.css na janela da árvore. */
+.chat { grid-template-rows:auto minmax(0,1fr) auto }
+header { padding:14px 16px 12px; border-bottom:1px solid #393939 }
+footer { padding:9px 16px; border-top:1px solid #393939; color:#c3c3c3; font-size:13px }
+.depth { display:flex; align-items:center; gap:6px }
+.depth span { margin-right:4px }
+.depth button { flex:none; width:34px; height:30px; border-radius:8px; background:#383838; color:#ececec; font:inherit }
+.depth button:hover:enabled { background:#4a4a4a }
+.depth button[aria-pressed=true] { background:#f0dab5; color:#171717 }
+#summary { margin:9px 0 10px; font-size:15px }
+#map { display:flex; flex-wrap:wrap; gap:2px }
+#map i { width:5px; height:5px; background:#5c5c5c }
+#map i.white-move { background:#f0dab5 }
+#map i.branch { background:#d9bf4a }
+#tree { overflow-y:auto; padding:8px 10px }
+#tree ul { list-style:none; margin:0; padding:0 }
+#tree ul ul { margin:2px 0 8px 17px; padding-left:9px; border-left:2px solid #454545 }
+#tree button { display:flex; align-items:center; gap:9px; width:100%; height:auto; padding:3px 6px; border-radius:7px; background:none; color:inherit; font:inherit; font-size:15px; text-align:left }
+#tree button:hover:enabled { background:#2c2c2c }
+#tree button.current, #tree button.current:hover { background:#4a4428 }
+.value { margin-left:auto; font-variant-numeric:tabular-nums; white-space:nowrap }
+.note { color:#c3c3c3; font-size:13px }
+.chosen { padding:0 7px; border-radius:6px; background:#f0dab5; color:#171717; font-size:13px }
+.cell.moved { background:#d9bf4a }
+@media(max-width:700px) { main { grid-template-columns:minmax(0,1fr); width:min(94vw,440px) } .chat { height:380px } }
+@media(max-width:600px) { header { padding:8px } #tree { padding:4px } #tree button { font-size:13px; gap:5px } }

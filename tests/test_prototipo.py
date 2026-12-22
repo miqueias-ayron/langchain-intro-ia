@@ -13,6 +13,7 @@ from langchain_core.messages import AIMessage, SystemMessage, ToolMessage
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from apoio import comparacao
 from visualizacao import janela
+from visualizacao.arvore import criar_app_da_arvore
 import prototipo_aluno
 from apoio.conversa import responder
 from referencia import prototipo_resolvido as referencia
@@ -173,6 +174,21 @@ class Janela(unittest.TestCase):
             resposta = cliente.post("/chat", json={"mensagem": "Oi"})
         self.assertEqual(resposta.status_code, 500)
         self.assertIn("TODO", resposta.json["detail"])
+
+
+class Arvore(unittest.TestCase):
+    def test_arvore_concorda_com_a_biblioteca(self):
+        for posicao in POSICOES:
+            with self.subTest(posicao=posicao):
+                dados = criar_app_da_arvore(posicao).test_client().get("/dados").json
+                lances = dados["lances"]
+                rasa, funda = dados["buscas"]
+                self.assertEqual(len(lances), rasa["estados"])
+                self.assertEqual(len(lances) + sum(len(l["respostas"]) for l in lances), funda["estados"])
+                self.assertEqual(max(l["saldo"] for l in lances), rasa["saldo"])
+                self.assertEqual(max(l["saldo_com_resposta"] for l in lances), funda["saldo"])
+                escolhido = [l for l in lances if l["origem"] + l["destino"] == funda["lance"]][0]
+                self.assertEqual(escolhido["saldo_com_resposta"], funda["saldo"])
 
 
 class Comparacao(unittest.TestCase):
