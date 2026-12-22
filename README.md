@@ -67,6 +67,7 @@ Repita com `--posicao B`. Nela o bispo preto está em outra casa, a dama não co
 | Comando | O que mostra | Usa a chave? |
 |---|---|---|
 | `uv run --locked solucao.py --comparar` | MinMax e ReAct no lugar das brancas, em A e B | Só na parte do ReAct |
+| `uv run --locked solucao.py --arvore --posicao A` | A árvore do MinMax em uma janela: cada lance das brancas, as respostas das pretas e o saldo | Não |
 | `uv run --locked solucao.py --perguntar "A dama está segura?"` | O modelo puro, sem tabuleiro nem ferramentas | Sim |
 | `uv run --locked prototipo.py --verificar tudo` | O ponto de partida do aluno: para no TODO 1 | Não |
 
@@ -204,7 +205,7 @@ def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
 | `apoio/conversa.py` | Chave, histórico e conversa no terminal |
 | `apoio/verificacoes.py` | Confere cada passo sem usar a OpenAI |
 | `apoio/comparacao.py` | MinMax e ReAct lado a lado |
-| `visualizacao/` | Tabuleiro com chat e imagens das peças |
+| `visualizacao/` | Tabuleiro com chat, árvore do MinMax e imagens das peças |
 | `docs/` e `mkdocs.yml` | Página da atividade |
 
 `prototipo.py`, `prototipo_aluno.py`, `apoio/` e `visualizacao/` são iguais nos dois repositórios. Ao corrigir um deles aqui, copie a mudança para o repositório dos alunos.

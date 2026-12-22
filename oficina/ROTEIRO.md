@@ -315,6 +315,14 @@ Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora 
 uv run --locked prototipo.py --comparar --repeticoes 0
 ```
 
+**Veja a árvore.** Esta janela mostra tudo o que o MinMax gerou, também sem consultar a OpenAI:
+
+```sh
+uv run --locked prototipo.py --arvore --posicao A
+```
+
+Clique no lance escolhido com profundidade 1. Depois mude para 2, ache o mesmo lance, que traz a marca “escolhido com 1”, e abra a primeira resposta das pretas. O que mudou o saldo?
+
 `simular_lance` gera **um** sucessor, o que o modelo escolheu. O MinMax gera **todos**, até a profundidade definida. Quando os dois jogam o mesmo lance, chegaram a ele pelo mesmo motivo?
 
 **Entregue:**

@@ -715,7 +715,24 @@ uv run --locked prototipo.py --comparar --repeticoes 0
 
     Em A, com profundidade 1, o MinMax também cai na armadilha: vê a torre e não vê a resposta das pretas. Seu agente descobre a mesma coisa quando testa o lance e olha a casa da dama.
 
-Compare também o caminho. O MinMax gerou centenas de estados. Quantos lances o seu agente testou no chat?
+### Veja a árvore
+
+Esta janela mostra tudo o que o MinMax gerou. Também não usa a OpenAI:
+
+``` sh title="Terminal"
+uv run --locked prototipo.py --arvore --posicao A
+```
+
+1. Com profundidade 1, clique no lance escolhido e veja a posição no tabuleiro.
+2. Mude para profundidade 2 e procure o mesmo lance na lista. Ele traz a marca “escolhido com 1”.
+3. Clique nele e depois na primeira resposta das pretas. O que mudou o saldo?
+
+<figure>
+<img alt="Janela da árvore do MinMax na posição A, com profundidade 2. O lance c3 captura e5 está aberto, com saldo que passa de mais 7 para menos 2, e o tabuleiro mostra a resposta b4 captura d2." height="1020" loading="lazy" src="imagens/arvore.png" width="1650"/>
+<figcaption>Cada quadradinho é um estado gerado. Os amarelos são o lance aberto e as respostas das pretas a ele.</figcaption>
+</figure>
+
+Compare com o chat do seu agente. O MinMax abriu todos os lances. Quantos o seu agente testou, e como ele escolheu quais testar?
 
 |  | MinMax | Agente ReAct |
 | --- | --- | --- |
