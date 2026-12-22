@@ -7,7 +7,7 @@
 
 [![Tabuleiro à esquerda e chat à direita. O agente testou o bispo capturando a torre e avisou que a dama ficaria exposta.](docs/imagens/simulacao-a.png)](https://miqueias-ayron.github.io/langchain-intro-ia/)
 
-Atividade individual em que o aluno programa um agente ReAct com LangChain. O agente joga de brancas, testa lances antes de jogar e só age quando o aluno manda. O aluno é o olheiro: orienta e autoriza, mas também pode intervir e mover as brancas no tabuleiro. O agente percebe a mudança e recomenda a partir da nova posição, mesmo sem ter participado dela. As pretas usam o MinMax da `aigyminsper`, e no fim o aluno compara as duas formas de decidir.
+Atividade individual em que o aluno programa um agente ReAct com LangChain. O agente joga de brancas, testa lances antes de jogar e só age quando o aluno manda. O aluno é o olheiro: orienta e manda jogar um lance ou a partida inteira, mas também pode interromper e mover as brancas no tabuleiro. O agente percebe a mudança e recomenda a partir da nova posição, mesmo sem ter participado dela. As pretas usam o MinMax da `aigyminsper`, e no fim o aluno compara as duas formas de decidir.
 
 ## Sumário
 
@@ -68,7 +68,7 @@ Se a janela não abrir, tire `--janela` e converse pelo terminal.
 2. `Qual lance você recomenda, considerando o risco para a dama? Só explique, ainda não jogue.`
 3. `Pode jogar o lance que você recomenda.`
 
-O agente deve perceber que `c3e5` ganha a torre e perde a dama, recomendar outro lance e pedir a sua autorização antes de jogar. O texto e o lance podem variar.
+O agente deve perceber que `c3e5` ganha a torre e perde a dama, recomendar outro lance e só jogar na terceira mensagem. O texto e o lance podem variar.
 
 **6. Intervenha na partida.** Clique em uma peça branca e depois na casa de destino. O MinMax responde. Então pergunte:
 
@@ -77,6 +77,8 @@ O agente deve perceber que `c3e5` ganha a torre e perde a dama, recomendar outro
 O agente deve contar os lances que você fez e recomendar a partir da posição atual.
 
 **7. Peça para voltar.** Escreva `Volte esse lance e recomende outro. Não jogue.` O agente decide usar a ferramenta `voltar_lance`, que é o desafio opcional dos alunos.
+
+**8. Deixe o agente seguir sozinho.** Escreva `Siga até o final da partida.` Leva alguns minutos e muitas consultas. Para interromper, clique em **Parar** ou escreva outra mensagem.
 
 Repita com `--posicao B`. Nela o bispo preto está em outra casa, a dama não corre risco e pegar a torre é o melhor lance.
 
@@ -143,14 +145,15 @@ def montar_mensagens(posicao, historico, mensagem):
 ```python
     @tool
     def jogar_lance(lance: str) -> dict:
-        """Joga um lance UCI das brancas na partida real e devolve também a resposta das pretas.
+        """Joga um lance UCI das brancas na partida real. As pretas respondem em seguida.
 
-        Use somente quando o olheiro mandar jogar.
+        Devolve os lances feitos e a posição que passa a valer.
+        Use somente quando o olheiro mandar jogar. Para jogar vários lances, use uma vez para cada um.
         """
         return jogar(lance)
 ```
 
-**Por quê:** separa observar de agir. A docstring orienta o modelo, mas não garante nada, por isso o programa pede confirmação antes do lance. [Aprovação humana](https://docs.langchain.com/oss/python/langchain/human-in-the-loop)
+**Por quê:** separa observar de agir. O agente decide quando jogar, orientado pela docstring, que é uma instrução e não uma garantia. Em um sistema com mais risco, o programa pediria confirmação. [Aprovação humana](https://docs.langchain.com/oss/python/langchain/human-in-the-loop)
 
 ### 5. Apresentar as ferramentas ao modelo
 
@@ -174,7 +177,7 @@ def executar_chamadas(resposta, ferramentas):
 ### 7. Fechar o ciclo
 
 ```python
-def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
+def executar_ciclo(modelo, mensagens, ferramentas, max_passos=100):
     modelo_com_ferramentas = ligar_ferramentas(modelo, ferramentas)
     for _ in range(max_passos):
         resposta = modelo_com_ferramentas.invoke(mensagens)
@@ -201,7 +204,7 @@ def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
         return voltar()
 ```
 
-**Por quê:** com mais uma ferramenta na lista, o agente ganha uma ação nova, e os passos 5, 6 e 7 não mudam. Não há confirmação: o agente decide se usa, orientado pela docstring. Confira com `uv run --locked solucao.py --verificar voltar`.
+**Por quê:** com mais uma ferramenta na lista, o agente ganha uma ação nova, e os passos 5, 6 e 7 não mudam. O agente decide se usa, orientado pela docstring. Confira com `uv run --locked solucao.py --verificar voltar`.
 
 ## Materiais
 

@@ -1,7 +1,7 @@
 # Guia do Monitor
 
 - A atividade é **individual**. 
-- O aluno é o olheiro: orienta, questiona e autoriza o agente, e também pode intervir, movendo as brancas na janela. Ele programa o agente das brancas em [prototipo_aluno.py](../prototipo_aluno.py), seguindo o [roteiro](ROTEIRO.md).
+- O aluno é o olheiro: orienta, questiona e manda jogar. Também pode mover as brancas na janela e interromper o agente. Ele programa o agente das brancas em [prototipo_aluno.py](../prototipo_aluno.py), seguindo o [roteiro](ROTEIRO.md).
 - As pretas usam MinMax. A [solução](../referencia/prototipo_resolvido.py) tem as mesmas sete partes.
 
 ## Requisitos
@@ -53,7 +53,15 @@ No passo 2, cada aluno escreve suas `INSTRUCOES`. A verificação confere só a 
 
 Não entregue o texto da solução. Pergunte: “O que ele observou? Que regra geral teria feito ele olhar para a dama?”. Se o aluno escrever um lance ou uma casa fixa, peça que rode a outra posição.
 
-Mesmo com boas instruções, o agente pode tentar jogar antes da hora. A confirmação no terminal existe para isso e rende uma boa discussão sobre instrução e garantia.
+Mesmo com boas instruções, o agente pode jogar antes da hora. Não há botão de autorizar, de propósito: quem decide é o agente. Isso rende uma boa discussão sobre instrução e garantia: “Em que sistema vocês exigiriam uma confirmação no código?”.
+
+### Vários lances em uma mensagem
+
+O agente joga quantos lances o olheiro pedir, inclusive a partida inteira. Cada `jogar_lance` devolve a posição nova, e o ciclo do passo 7 faz o resto. O limite é `max_passos=100`.
+
+Em testes de 21/12/2026 com a solução e `gpt-6-luna`, “Jogue três lances” fez três em A e em B. “Siga até o final da partida” terminou em A por afogamento, depois de 40 consultas e cerca de 2 minutos e meio. Em B, em uma versão anterior das instruções, levou mate do MinMax. Avise os alunos: a partida inteira gasta centenas de milhares de tokens de entrada, e jogar mais lances não faz o agente jogar melhor.
+
+O aluno interrompe com o botão **Parar**, com uma nova mensagem ou com Ctrl+C no terminal. O agente para antes da próxima ferramenta, então nenhum lance fica pela metade.
 
 ### Lances manuais do olheiro
 
@@ -65,14 +73,14 @@ Isso rende uma boa discussão sobre memória. Em um teste em que os lances manua
 
 É para quem terminar antes. O aluno cria uma terceira ferramenta, e o resto do código dele não muda: `bind_tools`, a execução e o ciclo aceitam qualquer lista. Sem o desafio, o agente explica que não consegue voltar lances, e isso está certo.
 
-Não há confirmação, de propósito: quem decide é o agente, orientado pela docstring. Em um teste com a solução, ele usou a ferramenta nos 6 pedidos para voltar, inclusive “me arrependi do último lance”, e não a usou em 2 perguntas comuns.
+Quem decide é o agente, orientado pela docstring. Em um teste com a solução, ele usou a ferramenta nos 6 pedidos para voltar, inclusive “me arrependi do último lance”, e não a usou em 2 perguntas comuns.
 
 Cada uso desfaz uma jogada: o lance das brancas e a resposta das pretas. Para voltar mais, o agente repete a ferramenta, e ninguém programou essa repetição. É um bom exemplo do ciclo ReAct. Com três jogadas feitas, ele voltou duas nos 6 pedidos de “duas jogadas” ou “dois lances” e chegou ao início nos 2 pedidos de “volte ao início da partida”.
 
 Dois cuidados:
 
 - “Dois lances” é ambíguo no xadrez: pode ser um de cada lado. “Duas jogadas” evita a dúvida.
-- O ciclo para depois de 8 consultas ao modelo (`max_passos=8`). Em uma partida longa, voltar ao início pode exigir mais de uma mensagem.
+- Cada volta é uma consulta. Em uma partida longa, voltar ao início demora.
 
 ## Comparação com a busca
 

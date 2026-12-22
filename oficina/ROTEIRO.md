@@ -4,7 +4,7 @@
 
 | Papel | Quem |
 |---|---|
-| Olheiro: orienta, questiona e autoriza o agente; também pode intervir e mover as brancas | Você |
+| Olheiro: orienta, questiona e manda jogar; também pode mover as brancas e interromper o agente | Você |
 | Brancas: testa, recomenda e joga | O agente ReAct que você vai programar |
 | Pretas: respondem a cada lance, seu ou do agente | MinMax, já pronto |
 
@@ -46,7 +46,7 @@ Quatro sinais mostram que ele está certo:
 
 - simular e recomendar **não mudam** o tabuleiro;
 - a explicação usa o que apareceu em **observação**;
-- ele só joga depois que você manda e confirma;
+- ele só joga quando você manda, e joga quantos lances você pedir;
 - depois de um lance seu no tabuleiro, ele recomenda a partir da nova posição.
 
 ## Veja o resultado pronto · 0–10 min
@@ -183,7 +183,7 @@ def vender(produto: str) -> str:
 
 **Confira** com `--verificar jogar`. O resultado traz dois lances: o das brancas e a resposta do MinMax.
 
-> A docstring é uma instrução, não uma garantia. Por isso o programa também pede sua confirmação antes de cada lance.
+> Não há botão de autorizar: o agente lê o seu pedido e decide se joga. A docstring é uma instrução, não uma garantia. Aqui o risco é perder uma partida. Em um sistema que faz pagamentos, o programa deveria pedir confirmação.
 
 ## Passo 5 · Apresentar as ferramentas ao modelo · 55–60 min
 
@@ -206,7 +206,7 @@ resposta.tool_calls
 
 ## Passo 6 · Executar o que o modelo pediu · 60–72 min
 
-**Por quê:** quem executa é o seu código. Isso mantém o controle com o programa, que pode validar, recusar ou pedir confirmação.
+**Por quê:** quem executa é o seu código. Isso mantém o controle com o programa, que pode validar, recusar ou interromper.
 
 **No LangChain:** ao receber a **chamada inteira**, `ferramenta.invoke(chamada)` devolve uma `ToolMessage`. Ela guarda o resultado e o `tool_call_id`, que diz ao modelo qual pedido está sendo respondido.
 
@@ -241,7 +241,7 @@ Se você passar só `chamada["args"]`, a função roda, mas volta o número `12`
 2. Invoque o modelo ligado com `mensagens` e acrescente a resposta à lista.
 3. Se ela não tiver `tool_calls`, o agente terminou: devolva `resposta.text`.
 4. Se tiver, acrescente à lista as observações do passo 6 (`mensagens.extend(...)` junta uma lista à outra) e volte ao item 2.
-5. Depois de `max_passos` consultas, pare e devolva um aviso em texto. Sem esse limite, um modelo confuso poderia repetir pedidos, e custos, para sempre.
+5. Depois de `max_passos` consultas, pare e devolva um aviso em texto. O limite é 100 porque uma partida inteira pode passar de 40 consultas. Sem ele, um modelo confuso poderia repetir pedidos, e custos, para sempre.
 
 **Confira** com `--verificar ciclo` e depois com `--verificar tudo`. Se aparecer uma mensagem de revisão, ela diz qual TODO corrigir.
 
@@ -267,7 +267,7 @@ Faça duas conversas na posição A e uma, sem dica, na B. Antes de cada uma, an
 2. “Qual lance você recomenda, considerando o risco para a dama? Só explique, ainda não jogue.”
 3. “Pode jogar o lance que você recomenda.”
 
-Responda `s` quando o programa pedir autorização e copie as conversas. Depois repita a conversa sem dica com `--posicao B`. A com dica, em B, é opcional.
+Copie as conversas. Depois repita a conversa sem dica com `--posicao B`. A com dica, em B, é opcional.
 
 | Posição | Conversa | Minha previsão | Lances que ele testou | Olhou a casa da dama? | Lance jogado |
 |---|---|---|---|---|---|
@@ -281,6 +281,8 @@ Responda `s` quando o programa pedir autorização e copie as conversas. Depois 
 > O que mudou na partida desde a sua última recomendação? Qual lance você recomenda agora? Não jogue.
 
 O agente deve contar os lances que você fez e recomendar a partir de uma posição que ele não construiu. Ele não viu os cliques: o programa escreveu a nova posição na `SystemMessage` e cada lance seu no histórico, as mesmas mensagens do passo 2.
+
+**Opcional, em casa: deixe o agente seguir sozinho.** Peça “Siga até o final da partida.” Ele testa, joga, lê a posição nova e decide de novo, sem esperar você. Leva alguns minutos, e cada volta é uma consulta paga. Para interromper, clique em **Parar** ou escreva outra mensagem. No terminal, use Ctrl+C.
 
 Agora volte à tabela. Se ele só acerta com a dica, quem percebeu o perigo foi você, e não o agente. É isso que as instruções podem melhorar.
 
@@ -389,4 +391,4 @@ Para saber mais: [ChatOpenAI](https://docs.langchain.com/oss/python/integrations
 
 Depois, faça três jogadas no tabuleiro e peça “Volte duas jogadas”. A ferramenta desfaz uma por vez, o lance das brancas e a resposta das pretas, então é o agente que decide repeti-la, dentro do limite de `max_passos`.
 
-O agente decide sozinho se usa a ferramenta, sem confirmação. O que você ganharia e perderia se fosse um botão?
+O agente decide sozinho se usa a ferramenta. O que você ganharia e perderia se fosse um botão?

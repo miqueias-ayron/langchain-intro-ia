@@ -25,7 +25,7 @@ São sete passos curtos e um experimento final. Três participantes dividem o ta
 
 | Quem | O que faz |
 | --- | --- |
-| **Olheiro**: você | Orienta, questiona e autoriza o agente. Também pode intervir e mover as peças brancas |
+| **Olheiro**: você | Orienta, questiona e manda jogar. Também pode mover as peças brancas e interromper o agente |
 | **Agente**: o que você vai programar | Testa, recomenda e joga de brancas quando você manda |
 | **MinMax**: já pronto | Responde pelas pretas a cada lance, seu ou do agente |
 
@@ -77,7 +77,7 @@ E o agente funciona bem quando:
 
 * simular e recomendar não mudam o tabuleiro;
 * a explicação usa o que a ferramenta mostrou;
-* ele só joga depois que você manda e confirma;
+* ele só joga quando você manda, e joga quantos lances você pedir;
 * depois de um lance seu no tabuleiro, ele recomenda a partir da nova posição.
 
 ## Prepare o ambiente {#preparar}
@@ -256,6 +256,7 @@ resposta = atendente.invoke(mensagens)
     **Primeira parte.** Em `INSTRUCOES`, escreva o papel e as regras do agente. Responda a estas perguntas:
 
     * Quem ele é e com quem fala?
+    * Quando ele joga um lance só, e quando continua até o final?
     * O que deve conferir antes de recomendar um lance?
     * Como compara o que ganha com o que perde?
     * Quando pode jogar de verdade?
@@ -410,7 +411,7 @@ uv run --locked prototipo.py --verificar jogar
 
 A última linha deve ser `OK: jogar`.
 
-Uma docstring é uma instrução, e o modelo pode não obedecer. Por isso o programa também pede a sua confirmação antes de cada lance.
+Não há botão de autorizar. O agente lê o seu pedido e decide se joga, e a sua docstring orienta essa decisão. Mas uma docstring é uma instrução, e o modelo pode não obedecer. Aqui o risco é perder uma partida. Em um sistema que faz pagamentos, o programa deveria pedir confirmação antes de agir.
 
 ??? info "Para se aprofundar"
 
@@ -478,7 +479,7 @@ OK: ligar
 
 ### Por que fazer isso
 
-Quem executa é o seu código. Assim o programa mantém o controle: pode validar, recusar ou pedir confirmação.
+Quem executa é o seu código. Assim o programa mantém o controle: pode validar, recusar ou interromper.
 
 ### Como funciona no LangChain
 
@@ -561,10 +562,10 @@ Vale a regra do passo 2: o modelo só conhece o que está em `mensagens`. Cada p
     2. Invoque o modelo ligado com `mensagens` e acrescente a resposta à lista.
     3. Se ela não tiver `tool_calls`, o agente terminou: devolva `resposta.text`.
     4. Se tiver, acrescente à lista as observações do passo 6 e volte ao item 2.
-    5. Depois de `max_passos` consultas, pare e devolva um aviso em texto. Sem esse limite, um modelo confuso repetiria pedidos, e custos, para sempre.
+    5. Depois de `max_passos` consultas, pare e devolva um aviso em texto. O limite é alto porque uma partida inteira pode passar de 40 consultas. Sem ele, um modelo confuso repetiria pedidos, e custos, para sempre.
 
     ``` python title="prototipo_aluno.py"
-    def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
+    def executar_ciclo(modelo, mensagens, ferramentas, max_passos=100):
         # TODO 7: junte os passos anteriores e repita até o modelo responder.
         ...
     ```
@@ -630,8 +631,8 @@ Envie uma mensagem de cada vez:
 </figure>
 
 <figure>
-<img alt="Posição A depois da autorização: o bispo branco capturou em b4 e o peão preto de c5 recapturou." height="1020" loading="lazy" src="imagens/lance-a.png" width="1650"/>
-<figcaption>Só depois da terceira mensagem e da sua confirmação as brancas jogam e o MinMax responde. O seu agente pode escolher outro lance.</figcaption>
+<img alt="Posição A depois do pedido para jogar: o bispo branco capturou em b4 e o peão preto de c5 recapturou." height="1020" loading="lazy" src="imagens/lance-a.png" width="1650"/>
+<figcaption>Só depois da terceira mensagem as brancas jogam e o MinMax responde. O seu agente pode escolher outro lance.</figcaption>
 </figure>
 
 Repita a conversa sem dica com `--posicao B` e preencha. A última linha é opcional:
@@ -664,6 +665,18 @@ O modelo não viu os seus cliques. O programa contou a ele, pelas mensagens do p
 !!! question "Você sabe explicar?"
 
     O agente se lembrou dos seus lances ou os leu? O que ele responderia se o programa não os escrevesse nas mensagens?
+
+### Opcional: deixe o agente seguir sozinho
+
+Peça uma sequência:
+
+> Siga até o final da partida.
+
+O agente testa, joga, lê a posição nova e decide de novo, sem esperar você. É o mesmo ciclo do passo 7, com mais voltas. Cada volta é uma consulta paga, e uma partida inteira pode levar alguns minutos.
+
+Para interromper, clique em **Parar**, no lugar do botão de enviar, ou escreva outra mensagem: ele para e atende o novo pedido. No terminal, use Ctrl+C. A partida continua de onde parou.
+
+Ele não vai necessariamente vencer. O MinMax confere todas as respostas a cada lance, e o seu agente só confere o que decide testar.
 
 ### Se o agente errar
 
@@ -843,7 +856,7 @@ Depois, abra a janela na posição A, capture a torre com o bispo no tabuleiro e
 <figcaption>Não há botão para voltar. O agente leu o pedido, decidiu usar a ferramenta e recomendou a partir da posição restaurada.</figcaption>
 </figure>
 
-Tente também pedidos menos diretos, como “me arrependi”, e perguntas que não pedem volta, como “esse lance foi bom?”. O agente decide sozinho se usa a ferramenta. Não há confirmação aqui, então a sua docstring é o que orienta essa decisão.
+Tente também pedidos menos diretos, como “me arrependi”, e perguntas que não pedem volta, como “esse lance foi bom?”. O agente decide sozinho se usa a ferramenta, e a sua docstring é o que orienta essa decisão.
 
 Por fim, faça três jogadas no tabuleiro e peça:
 
