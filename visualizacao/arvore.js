@@ -95,6 +95,13 @@ function drawMap() {
       const dot = document.createElement("i");
       if (state === move) dot.classList.add("white-move");
       if (move === openMove) dot.classList.add("branch");
+      if (state === current) dot.classList.add("current");
+      dot.title = nameOf(state);
+      dot.addEventListener("click", () => {
+        openMove = move;
+        show(state);
+        document.querySelector("#tree .current").scrollIntoView({block:"nearest"});
+      });
       dots.push(dot);
     }
   }
@@ -107,6 +114,7 @@ function setDepth(value) {
   for (const button of document.querySelectorAll("[data-depth]")) {
     button.setAttribute("aria-pressed", String(Number(button.dataset.depth) === depth));
   }
+  document.querySelector("#answer-legend").hidden = depth === 1;
   const search = data.buscas[depth - 1];
   document.querySelector("#summary").textContent =
     `Gerou ${search.estados} estados e escolheu ${search.lance}, com saldo previsto de ${signed(search.saldo)}.`;
