@@ -80,7 +80,7 @@ Dois cuidados:
 
 O aluno roda a versão com `--repeticoes 0`, que mostra só o MinMax e não faz consultas. Primeiro ele prevê os lances, depois os coloca em uma tabela ao lado dos lances do próprio agente. Cobre a previsão antes do resultado: a surpresa de ver o MinMax cair na armadilha em A, com profundidade 1, é o melhor momento da comparação. Se o agente do aluno também jogou `c3e5` em A, pergunte: “Os dois erraram pelo mesmo motivo?”.
 
-Depois da previsão, o aluno abre a árvore com `uv run --locked prototipo.py --arvore --posicao A`. Ela lista os lances das brancas e as respostas das pretas, e mostra a posição de cada um. Em A, `c3e5` lidera com +7 na profundidade 1 e cai para −2 na profundidade 2, por causa de `b4d2`. Peça que o aluno encontre essa resposta sozinho. No topo, cada quadradinho é uma posição gerada, e clicar nele mostra a posição no tabuleiro. São 30 na profundidade 1 e 562 na 2: é o tamanho da busca para escolher um único lance. A árvore usa os mesmos estados da busca, e um teste confere que a contagem, o saldo e o lance escolhido são os da biblioteca. Quando há empate no saldo, vale a escolha da biblioteca.
+A árvore é opcional e pode ficar para casa. O aluno a abre com `uv run --locked prototipo.py --arvore --posicao A`. Ela lista os lances das brancas e as respostas das pretas, e mostra a posição de cada um. Em A, `c3e5` lidera com +7 na profundidade 1 e cai para −2 na profundidade 2, por causa de `b4d2`. Peça que o aluno encontre essa resposta sozinho. No topo, cada quadradinho é uma posição gerada, e clicar nele mostra a posição no tabuleiro. São 30 na profundidade 1 e 562 na 2: é o tamanho da busca para escolher um único lance. A árvore usa os mesmos estados da busca, e um teste confere que a contagem, o saldo e o lance escolhido são os da biblioteca. Quando há empate no saldo, vale a escolha da biblioteca.
 
 Se quiser mostrar como o ReAct varia, projete o comando completo.
 
@@ -108,6 +108,14 @@ Evite a conclusão de que o ReAct é a versão moderna da busca. Em xadrez, com 
 
 [Busca competitiva na disciplina](https://insper.github.io/ia_bcc/aulas/13_jogos/) · [MinMax da biblioteca](https://insper.github.io/ai_gym/user_guide/#minmax)
 
+## Relação com os agentes da disciplina
+
+Reserve os últimos minutos para a tabela “Onde o ReAct entra no que você já viu”, do [roteiro](ROTEIRO.md). É a ligação com o semestre, então não a corte se a aula atrasar. Antes de mostrá-la, pergunte: “Em cada agente que vocês fizeram, quem escolhia a próxima ação?”.
+
+A ideia central: estado, ação e resultado continuam lá. Na busca, a escolha vem de um algoritmo. No Q-Learning, de uma tabela aprendida com recompensas. No ReAct, de um modelo de linguagem que lê as observações.
+
+Um engano comum é dizer que o agente ReAct aprendeu durante a partida. Ele só leu mais mensagens: feche e abra a janela, e nada ficou. No Q-Learning, a Q-table muda e continua valendo.
+
 ## Avaliação
 
 - **Código:** `--verificar tudo` mostra sete linhas `OK`.
@@ -115,8 +123,8 @@ Evite a conclusão de que o ReAct é a versão moderna da busca. Em xadrez, com 
 - **Evidência:** a justificativa do aluno cita uma observação que aparece na conversa.
 - **Intervenção:** depois de um lance manual, o agente recomenda a partir da nova posição, e o aluno explica como ele soube.
 - **Melhoria:** ele liga uma mudança nas instruções ou docstrings ao efeito visto em A e B.
-- **Conceito:** ele explica que no ReAct o modelo escolhe o próximo passo e que no MinMax o algoritmo percorre todos os sucessores.
+- **Conceito:** ele compara o ReAct com um agente da disciplina e diz, em cada um, quem escolhe a próxima ação.
 
 Um lance bom com explicação errada mostra menos domínio do que um lance ruim bem diagnosticado.
 
-O tempo previsto ainda não foi medido com alunos. Se alguém travar, priorize os sete passos e uma rodada em A e B. A melhoria das instruções pode ficar para casa.
+O roteiro soma cerca de 110 minutos e deixa uma folga para o limite de 2 horas, mas o tempo ainda não foi medido com alunos. Se alguém travar, priorize os sete passos, uma rodada em A e B e a relação com a disciplina. A melhoria das instruções pode ficar para casa.

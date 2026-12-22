@@ -36,7 +36,7 @@ Ao final desta aula, você deverá saber responder às seguintes perguntas:
 1. O que falta a um modelo de linguagem para ele ser um agente?
 2. Como o LangChain liga um modelo a funções em Python?
 3. O que o ciclo ReAct acrescenta a uma única consulta ao modelo?
-4. Quem escolhe o próximo passo no ReAct? E no Min-Max?
+4. Quem escolhe o próximo passo no ReAct? E nos agentes que você já fez na disciplina?
 
 E realizar as seguintes atividades:
 
@@ -51,7 +51,7 @@ Na busca, você descreve os estados, as ações e o objetivo, e um algoritmo enc
 
 Muitos pedidos não chegam assim. “Quero atacar, mas sem arriscar a dama” é claro para uma pessoa e não diz nada ao MinMax. Um modelo de linguagem entende a frase, só que não enxerga o tabuleiro e pode inventar uma resposta.
 
-O agente desta atividade junta as duas partes: o modelo interpreta o pedido e escolhe o que testar, e ferramentas em Python respondem com fatos.
+O agente desta atividade junta as duas partes: o modelo interpreta o pedido e escolhe o que testar, e ferramentas em Python respondem com fatos. No fim, você vai compará-lo com os [outros agentes da disciplina](#disciplina), do aspirador de pó ao Q-Learning.
 
 ## Onde você vai chegar {#final}
 
@@ -608,7 +608,7 @@ uv run --locked prototipo.py --posicao A --janela
 
 Se a janela não abrir no seu computador, tire `--janela` e converse pelo terminal.
 
-Faça duas conversas em cada posição. Feche a janela e abra de novo entre uma e outra. Antes de cada uma, anote o que você acha que o agente vai fazer.
+Faça duas conversas na posição A e uma na B. Feche a janela e abra de novo entre uma e outra. Antes de cada uma, anote o que você acha que o agente vai fazer.
 
 ### Conversa sem dica
 
@@ -634,14 +634,14 @@ Envie uma mensagem de cada vez:
 <figcaption>Só depois da terceira mensagem e da sua confirmação as brancas jogam e o MinMax responde. O seu agente pode escolher outro lance.</figcaption>
 </figure>
 
-Repita com `--posicao B` e preencha:
+Repita a conversa sem dica com `--posicao B` e preencha. A última linha é opcional:
 
 | Posição | Conversa | Minha previsão | Lances testados | Olhou a casa da dama? | Lance jogado |
 | --- | --- | --- | --- | --- | --- |
 | A | sem dica |  |  |  |  |
 | A | com dica |  |  |  |  |
 | B | sem dica |  |  |  |  |
-| B | com dica |  |  |  |  |
+| B | com dica (opcional) |  |  |  |  |
 
 ### Intervenha na partida
 
@@ -694,7 +694,7 @@ Com profundidade 1, o MinMax olha só os lances das brancas. Com profundidade 2,
 | MinMax, profundidade 1 |  |  |  |  |
 | MinMax, profundidade 2 |  |  |  |  |
 | Meu agente, sem dica | já anotada |  | já anotada |  |
-| Meu agente, com dica | já anotada |  | já anotada |  |
+| Meu agente, com dica | já anotada |  | opcional | opcional |
 
 ### Rode e compare
 
@@ -715,7 +715,7 @@ uv run --locked prototipo.py --comparar --repeticoes 0
 
     Em A, com profundidade 1, o MinMax também cai na armadilha: vê a torre e não vê a resposta das pretas. Seu agente descobre a mesma coisa quando testa o lance e olha a casa da dama.
 
-### Veja a árvore
+### Opcional: veja a árvore
 
 Esta janela mostra tudo o que o MinMax gerou. Também não usa a OpenAI:
 
@@ -732,7 +732,9 @@ uv run --locked prototipo.py --arvore --posicao A
 <figcaption>Cada quadradinho é uma posição que o MinMax gerou: os beges vêm de lances das brancas e os cinzas, de respostas das pretas. Os amarelos são o lance aberto e as respostas a ele, e o branco é a posição que está no tabuleiro. Clique em qualquer um para vê-la.</figcaption>
 </figure>
 
-Compare com o chat do seu agente. O MinMax abriu todos os lances. Quantos o seu agente testou, e como ele escolheu quais testar?
+### Os dois lado a lado
+
+O MinMax abriu todos os lances. Volte ao chat do seu agente: quantos ele testou, e como escolheu quais testar?
 
 |  | MinMax | Agente ReAct |
 | --- | --- | --- |
@@ -752,6 +754,57 @@ Um não substitui o outro. Com regras e objetivo bem definidos, a busca é a esc
     * [Aula de busca competitiva da disciplina](https://insper.github.io/ia_bcc/aulas/13_jogos/)
     * [Biblioteca que implementa o MinMax usado aqui](https://insper.github.io/ai_gym/user_guide/)
     * [Minimax na Wikipédia](https://pt.wikipedia.org/wiki/Minimax)
+
+## Onde o ReAct entra no que você já viu {#disciplina}
+
+O ReAct não troca a ideia de agente da disciplina. Seu agente também parte de um **estado**, escolhe uma **ação** e recebe o **resultado** dela. O que muda é quem escolhe a ação:
+
+| Agente | O que é o estado | Ações | Quem escolhe a próxima ação |
+| --- | --- | --- | --- |
+| [Aspirador de pó](https://insper.github.io/ia_bcc/aulas/02_agentes_autonomos/), com busca em largura | Posição do robô e casas sujas | Aspirar, ir para a esquerda ou para a direita | A busca, que acha o plano inteiro antes de o robô agir |
+| [Caminho entre cidades](https://insper.github.io/ia_bcc/aulas/08_heuristica/), com A* | Cidade atual e custo até ela | Ir a uma cidade vizinha | A busca, guiada pelo custo e pela heurística |
+| [N rainhas](https://insper.github.io/ia_bcc/aulas/12_csp/), com subida da montanha | Posição de todas as rainhas | Mover uma rainha | O algoritmo, que vai para um estado vizinho melhor |
+| [Jogos de tabuleiro](https://insper.github.io/ia_bcc/aulas/13_jogos/), com MinMax | Tabuleiro e de quem é a vez | Lances legais | O algoritmo, que supõe a melhor resposta do adversário |
+| [Táxi](https://insper.github.io/ia_bcc/aulas/15_rl/), com Q-Learning | Posição do táxi, do passageiro e do destino | Mover, pegar e deixar o passageiro | A Q-table, aprendida com recompensas |
+| **Seu agente**, com ReAct | Tabuleiro e mensagens da conversa | `simular_lance`, `jogar_lance` ou responder | O modelo de linguagem, depois de ler cada observação |
+
+Nas cinco primeiras linhas, alguém descreveu o problema em termos formais: estados, ações e um objetivo, um custo ou uma recompensa. Na última, as ações continuam sendo código Python com regras fixas, mas o objetivo chega em português e a escolha é do modelo.
+
+### O ciclo é parecido com o do Q-Learning
+
+Compare o laço de treino do Q-Learning com o ciclo que você escreveu no passo 7:
+
+``` python title="Os dois ciclos"
+# Q-Learning
+while not done:
+    action = self.select_action(state)
+    next_state, reward, done, _ = self.env.step(action)
+    # atualiza a Q-table com a recompensa
+    state = next_state
+
+# ReAct, simplificado
+while not terminou:
+    resposta = modelo.invoke(mensagens)
+    observacoes = executar_chamadas(resposta, ferramentas)
+    mensagens.extend(observacoes)
+```
+
+Os dois escolhem uma ação, executam e recebem o que aconteceu. A diferença está no que fica depois:
+
+* o Q-Learning recebe uma **recompensa** e atualiza a tabela. Com muitos episódios, ele passa a decidir melhor;
+* o ReAct recebe uma **observação** e a guarda nas mensagens. Ela muda a próxima decisão nesta conversa, mas o modelo não aprende. Ao abrir de novo, ele começa do zero.
+
+### Qual usar?
+
+* **Busca:** você consegue descrever estados, ações e objetivo, e quer garantia sobre a solução.
+* **Q-Learning:** você não sabe qual ação é boa, mas pode simular muitas vezes e medir a recompensa.
+* **ReAct:** o pedido chega em linguagem comum, e existem ferramentas confiáveis para consultar e agir.
+
+Eles também se combinam. Nesta partida, seu agente ReAct já joga contra um MinMax. O MinMax poderia ser mais uma ferramenta dele.
+
+!!! question "Você sabe explicar?"
+
+    Se o MinMax virasse uma ferramenta do seu agente, quem decidiria o lance?
 
 ## Desafio opcional: voltar um lance {#desafio}
 
@@ -807,13 +860,13 @@ A ferramenta só desfaz uma jogada por vez: o lance das brancas e a resposta das
 ## O que entregar {#entrega}
 
 1. O link do seu fork, com `prototipo_aluno.py` completo e as sete verificações em OK. Confira se a chave não está em nenhum arquivo enviado.
-2. As conversas em A e B, com e sem dica, e uma em que você interveio no tabuleiro.
+2. As conversas em A, com e sem dica, a conversa em B sem dica e uma em que você interveio no tabuleiro.
 3. A tabela do experimento e a da comparação com o MinMax, preenchidas.
-4. Um parágrafo para cada pergunta:
+4. Um parágrafo para cada pergunta. Você pode escrever em casa:
 
     * O que você mudou nas instruções ou nas docstrings, e que efeito isso teve? Se não mudou nada, que regra fez diferença?
     * Que observação fez o agente agir de forma diferente em A e em B?
-    * Quem escolhe o próximo passo no ReAct? E no MinMax? O que você mudaria no código de cada um para mudar a decisão?
+    * Escolha um agente que você fez na disciplina. Quem escolhe a próxima ação nele, e quem escolhe no ReAct? O que você mudaria no código de cada um para mudar a decisão?
     * Em A, o MinMax muda de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?
 
 Se fez o desafio, inclua a conversa em que o agente voltou um lance.

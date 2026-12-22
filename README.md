@@ -16,6 +16,7 @@ Atividade individual em que o aluno programa um agente ReAct com LangChain. O ag
 | Ver a atividade como o aluno vê | [Página da atividade](https://miqueias-ayron.github.io/langchain-intro-ia/) |
 | Rodar o agente pronto com a sua chave | [Rode em poucos minutos](#rode-em-poucos-minutos) |
 | Ver o código de cada passo e o conceito do LangChain | [O que o aluno implementa](#o-que-o-aluno-implementa) |
+| Ver a relação com os agentes da disciplina | [Onde o ReAct entra no que você já viu](https://miqueias-ayron.github.io/langchain-intro-ia/#disciplina) |
 | Ver a comparação com o MinMax | [Compare com a busca](https://miqueias-ayron.github.io/langchain-intro-ia/#busca) |
 | Aplicar em aula, com os tempos | [Roteiro](oficina/ROTEIRO.md) e [guia do monitor](oficina/GUIA_MONITOR.md) |
 | Ver o repositório que o aluno copia | [langchain-intro-ia-aluno](https://github.com/miqueias-ayron/langchain-intro-ia-aluno) |

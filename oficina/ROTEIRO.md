@@ -1,6 +1,6 @@
 # Vale a pena pegar a torre?
 
-**Atividade individual · cerca de 120 minutos.** Você vai programar um agente que joga xadrez de brancas. Ele testa lances antes de jogar, explica o que recomenda e só age na partida quando você manda. Você também pode mover as peças, e ele continua a partir da nova posição.
+**Atividade individual · cerca de 110 minutos.** Você vai programar um agente que joga xadrez de brancas. Ele testa lances antes de jogar, explica o que recomenda e só age na partida quando você manda. Você também pode mover as peças, e ele continua a partir da nova posição.
 
 | Papel | Quem |
 |---|---|
@@ -245,7 +245,7 @@ Se você passar só `chamada["args"]`, a função roda, mas volta o número `12`
 
 **Confira** com `--verificar ciclo` e depois com `--verificar tudo`. Se aparecer uma mensagem de revisão, ela diz qual TODO corrigir.
 
-## Faça o experimento e melhore o agente · 87–107 min
+## Faça o experimento e melhore o agente · 87–102 min
 
 **Por quê:** as duas posições são quase iguais. Só muda a casa de um bispo preto, e isso muda a observação. Um bom agente precisa reagir a essa diferença.
 
@@ -255,7 +255,7 @@ uv run --locked prototipo.py --posicao A
 
 Para ver as peças em um tabuleiro de verdade, acrescente `--janela` ao comando. A conversa é a mesma, e o chat mostra cada lance que o agente testou.
 
-Faça duas conversas em cada posição. Antes de cada uma, anote o que você acha que o agente vai fazer.
+Faça duas conversas na posição A e uma, sem dica, na B. Antes de cada uma, anote o que você acha que o agente vai fazer.
 
 **Conversa 1, sem dica.** O agente depende só das suas instruções:
 
@@ -267,14 +267,14 @@ Faça duas conversas em cada posição. Antes de cada uma, anote o que você ach
 2. “Qual lance você recomenda, considerando o risco para a dama? Só explique, ainda não jogue.”
 3. “Pode jogar o lance que você recomenda.”
 
-Responda `s` quando o programa pedir autorização e copie as conversas. Depois repita com `--posicao B`.
+Responda `s` quando o programa pedir autorização e copie as conversas. Depois repita a conversa sem dica com `--posicao B`. A com dica, em B, é opcional.
 
 | Posição | Conversa | Minha previsão | Lances que ele testou | Olhou a casa da dama? | Lance jogado |
 |---|---|---|---|---|---|
 | A | sem dica | | | | |
 | A | com dica | | | | |
 | B | sem dica | | | | |
-| B | com dica | | | | |
+| B | com dica (opcional) | | | | |
 
 **Intervenha na partida.** O olheiro também pode jogar. Rode com `--janela` e, depois da conversa com dica, faça um ou dois lances das brancas: clique na peça e depois na casa de destino. O MinMax responde. Então pergunte:
 
@@ -294,9 +294,9 @@ O sinal de problema é o agente jogar `c3e5` em A e perder a dama. Mais de um la
 | Tentou jogar sem você mandar | `INSTRUCOES` ou a docstring de `jogar_lance` |
 | Ignorou os lances que você fez no tabuleiro | `montar_mensagens`: a posição e o histórico precisam estar na lista |
 
-Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora em A que estraga B não serve. O modelo varia, então repita antes de concluir.
+Em aula, faça uma mudança. Se quiser melhorar mais, continue em casa. Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora em A que estraga B não serve. O modelo varia, então repita antes de concluir.
 
-## Compare com a busca e entregue · 107–120 min
+## Compare com a busca · 102–106 min
 
 **Por quê:** o MinMax também joga xadrez, mas decide de outro jeito. Coloque-o no lugar do seu agente, nas mesmas posições.
 
@@ -307,7 +307,7 @@ Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora 
 | MinMax, profundidade 1 |  |  |  |  |
 | MinMax, profundidade 2 |  |  |  |  |
 | Meu agente, sem dica | já anotada |  | já anotada |  |
-| Meu agente, com dica | já anotada |  | já anotada |  |
+| Meu agente, com dica | já anotada |  | opcional | opcional |
 
 **Rode e compare.** Com `--repeticoes 0`, o comando roda só o MinMax, sem consultar a OpenAI:
 
@@ -315,7 +315,7 @@ Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora 
 uv run --locked prototipo.py --comparar --repeticoes 0
 ```
 
-**Veja a árvore.** Esta janela mostra tudo o que o MinMax gerou, também sem consultar a OpenAI:
+**Opcional, em casa: veja a árvore.** Esta janela mostra tudo o que o MinMax gerou, também sem consultar a OpenAI:
 
 ```sh
 uv run --locked prototipo.py --arvore --posicao A
@@ -325,15 +325,52 @@ Clique no lance escolhido com profundidade 1. Depois mude para 2, ache o mesmo l
 
 `simular_lance` gera **um** sucessor, o que o modelo escolheu. O MinMax gera **todos**, até a profundidade definida. Quando os dois jogam o mesmo lance, chegaram a ele pelo mesmo motivo?
 
-**Entregue:**
+## Onde o ReAct entra no que você já viu · 106–112 min
+
+**Por quê:** seu agente também parte de um estado, escolhe uma ação e recebe o resultado, como os outros agentes da disciplina. O que muda é quem escolhe a ação:
+
+| Agente | O que é o estado | Ações | Quem escolhe a próxima ação |
+| --- | --- | --- | --- |
+| Aspirador de pó, com busca em largura | Posição do robô e casas sujas | Aspirar, ir para a esquerda ou para a direita | A busca, que acha o plano inteiro antes de o robô agir |
+| Caminho entre cidades, com A* | Cidade atual e custo até ela | Ir a uma cidade vizinha | A busca, guiada pelo custo e pela heurística |
+| N rainhas, com subida da montanha | Posição de todas as rainhas | Mover uma rainha | O algoritmo, que vai para um estado vizinho melhor |
+| Jogos de tabuleiro, com MinMax | Tabuleiro e de quem é a vez | Lances legais | O algoritmo, que supõe a melhor resposta do adversário |
+| Táxi, com Q-Learning | Posição do táxi, do passageiro e do destino | Mover, pegar e deixar o passageiro | A Q-table, aprendida com recompensas |
+| **Seu agente**, com ReAct | Tabuleiro e mensagens da conversa | `simular_lance`, `jogar_lance` ou responder | O modelo de linguagem, depois de ler cada observação |
+
+O ciclo do passo 7 é parecido com o laço de treino do Q-Learning:
+
+```python
+# Q-Learning
+while not done:
+    action = self.select_action(state)
+    next_state, reward, done, _ = self.env.step(action)
+    # atualiza a Q-table com a recompensa
+    state = next_state
+
+# ReAct, simplificado
+while not terminou:
+    resposta = modelo.invoke(mensagens)
+    observacoes = executar_chamadas(resposta, ferramentas)
+    mensagens.extend(observacoes)
+```
+
+O Q-Learning recebe uma recompensa e atualiza a tabela, então passa a decidir melhor com muitos episódios. O ReAct recebe uma observação e a guarda nas mensagens: ela muda a próxima decisão nesta conversa, mas o modelo não aprende.
+
+Se o MinMax virasse uma ferramenta do seu agente, quem decidiria o lance?
+
+## Entregue
+
+As respostas escritas podem ficar para casa.
+
 
 1. o link do seu fork, com `prototipo_aluno.py` completo e as sete verificações em `OK`;
-2. as conversas em A e B, com e sem dica, e uma em que você interveio no tabuleiro;
+2. as conversas em A, com e sem dica, a conversa em B sem dica e uma em que você interveio no tabuleiro;
 3. a tabela do experimento e a da comparação com o MinMax, preenchidas;
 4. respostas curtas, de um parágrafo cada:
    - O que você mudou nas instruções ou nas docstrings, e que efeito isso teve? Se não mudou nada, que regra fez diferença?
    - Que observação fez o agente agir de forma diferente em A e em B?
-   - Quem escolhe o próximo passo no ReAct? E no MinMax? O que você mudaria no código de cada um para mudar a decisão?
+   - Escolha um agente que você fez na disciplina. Quem escolhe a próxima ação nele, e quem escolhe no ReAct? O que você mudaria no código de cada um para mudar a decisão?
    - Em A, o MinMax muda de lance quando a profundidade passa de 1 para 2. O que ele passou a enxergar?
 
 **Se sobrar tempo:** rode `--comparar --pedido "Quero proteger a dama, mesmo ganhando menos."`. O MinMax não recebe essa frase. Que função de `apoio/tabuleiro.py` seria preciso reescrever para ele levar o pedido em conta?
