@@ -18,11 +18,7 @@ import prototipo_aluno
 from apoio.conversa import responder
 from referencia import prototipo_resolvido as referencia
 from apoio.tabuleiro import POSICOES, Partida, buscar_com_minmax, descrever_fim
-from apoio.verificacoes import TESTAR_TORRE, ModeloFalso, pedido, sempre_autorizar, verificar
-
-
-def nunca_autorizar(lance):
-    return False
+from apoio.verificacoes import TESTAR_TORRE, ModeloFalso, pedido, verificar
 
 
 def pedir(*chamadas):
@@ -31,7 +27,7 @@ def pedir(*chamadas):
 
 class Conversa(unittest.TestCase):
     def setUp(self):
-        self.partida = Partida("A", sempre_autorizar)
+        self.partida = Partida("A")
         self.inicio = self.partida.board.fen()
         self.historico = []
 
@@ -56,26 +52,42 @@ class Conversa(unittest.TestCase):
         self.assertIn(self.partida.board.fen(), primeira[0].content)
         self.assertEqual(sum(isinstance(m, SystemMessage) for m in primeira), 1)
 
-    def test_recusa_e_erros_viram_observacao(self):
+    def test_erros_viram_observacao(self):
         casos = [
-            (pedido("jogar_lance", {"lance": "c3b4"}, "1"), nunca_autorizar, "não autorizou"),
-            (pedido("jogar_lance", {"lance": "c3d2"}, "1"), sempre_autorizar, "não é um lance legal"),
-            (pedido("simular_lance", {"lance": "c3d2", "casa_alvo": "d2"}, "1"), sempre_autorizar, "não é um lance legal"),
-            (pedido("simular_lance", {"lance": "c3e5", "casa_alvo": "z9"}, "1"), sempre_autorizar, "não é uma casa"),
-            (pedido("simular_lance", {"lance": "c3e5"}, "1"), sempre_autorizar, "validation error"),
+            (pedido("jogar_lance", {"lance": "c3d2"}, "1"), "não é um lance legal"),
+            (pedido("simular_lance", {"lance": "c3d2", "casa_alvo": "d2"}, "1"), "não é um lance legal"),
+            (pedido("simular_lance", {"lance": "c3e5", "casa_alvo": "z9"}, "1"), "não é uma casa"),
+            (pedido("simular_lance", {"lance": "c3e5"}, "1"), "validation error"),
         ]
-        for chamada, confirmar, trecho in casos:
+        for chamada, trecho in casos:
             with self.subTest(trecho):
-                self.partida.confirmar = confirmar
                 self.enviar(pedir(chamada), AIMessage("Entendi."))
                 self.assertIn(trecho, self.ultima_observacao())
                 self.assertEqual(self.partida.board.fen(), self.inicio)
 
-    def test_um_lance_por_mensagem(self):
-        self.enviar(pedir(pedido("jogar_lance", {"lance": "c3b4"}, "1"), pedido("jogar_lance", {"lance": "d2d8"}, "2")),
-                    AIMessage("Joguei."))
+    def test_varios_lances_em_uma_mensagem(self):
+        consultas = self.enviar(pedir(pedido("jogar_lance", {"lance": "c3b4"}, "1")),
+                                pedir(pedido("jogar_lance", {"lance": "d2d8"}, "2")), AIMessage("Joguei dois."))
+        self.assertEqual(len(self.partida.board.move_stack), 4)
+        self.assertIn("depois destes lances: c3b4, c5b4.", consultas[1][-1].content)
+        self.assertIn("Lances legais das brancas", self.ultima_observacao())
+
+    def test_interromper_para_antes_do_proximo_lance(self):
+        class ModeloInterrompido(ModeloFalso):
+            def invoke(modelo, mensagens):
+                self.partida.interrompida = len(modelo.consultas) == 1  # O olheiro para na segunda consulta.
+                return super().invoke(mensagens)
+
+            def bind_tools(modelo, ferramentas):
+                modelo.ferramentas = ferramentas
+                return modelo
+
+        modelo = ModeloInterrompido([pedir(pedido("jogar_lance", {"lance": "c3b4"}, "1")),
+                                     pedir(pedido("jogar_lance", {"lance": "d2d8"}, "2"))])
+        texto, self.historico = responder(referencia, modelo, self.partida, [], "Siga até o final.")
+        self.assertIn("interrompeu", texto)
         self.assertEqual(len(self.partida.board.move_stack), 2)
-        self.assertIn("Já houve um lance", self.ultima_observacao())
+        self.assertEqual([m.content for m in self.historico], ["Siga até o final.", texto])
         self.enviar(pedir(pedido("jogar_lance", {"lance": "d2d8"}, "3")), AIMessage("Joguei."))
         self.assertEqual(len(self.partida.board.move_stack), 4)
 
@@ -90,7 +102,7 @@ class Conversa(unittest.TestCase):
 class Janela(unittest.TestCase):
     def abrir(self, *respostas):
         modelo = ModeloFalso(list(respostas))
-        return janela.criar_app(referencia, modelo, "A", sempre_autorizar).test_client()
+        return janela.criar_app(referencia, modelo, "A").test_client()
 
     def test_testes_e_jogada_chegam_a_pagina(self):
         cliente = self.abrir(pedir(pedido("simular_lance", TESTAR_TORRE, "1")),
@@ -102,6 +114,14 @@ class Janela(unittest.TestCase):
         self.assertEqual(jogadas[-1]["fen"], dados["fen"])
         self.assertEqual(dados["texto"], "Joguei c3b4.")
 
+    def test_andamento_mostra_o_que_o_agente_ja_fez(self):
+        cliente = self.abrir(pedir(pedido("jogar_lance", {"lance": "c3b4"}, "1")))  # A consulta seguinte falha.
+        with self.assertLogs("visualizacao.janela", level="ERROR"):
+            self.assertEqual(cliente.post("/chat", json={"mensagem": "Jogue."}).status_code, 500)
+        acoes = cliente.get("/andamento").json["acoes"]
+        self.assertEqual([a["destino"] for a in acoes], ["b4", "b4"])
+        self.assertEqual(acoes[-1]["fen"], cliente.get("/movimentos").json["fen"])
+
     def test_lance_manual_e_recomeco(self):
         cliente = self.abrir()
         inicio = cliente.get("/movimentos").json["fen"]
@@ -112,7 +132,7 @@ class Janela(unittest.TestCase):
 
     def test_agente_fica_sabendo_do_lance_manual(self):
         modelo = ModeloFalso([AIMessage("Recomendo d2d8."), AIMessage("A posição mudou.")])
-        cliente = janela.criar_app(referencia, modelo, "A", sempre_autorizar).test_client()
+        cliente = janela.criar_app(referencia, modelo, "A").test_client()
         cliente.post("/chat", json={"mensagem": "O que recomenda?"})
         fen = cliente.post("/lance", json={"lance": "c3b4"}).json["fen"]
         cliente.post("/chat", json={"mensagem": "E agora?"})
@@ -135,10 +155,10 @@ class Janela(unittest.TestCase):
         self.assertEqual((lance["destino"], resposta["fen"]), ("d8", dados["fen"]))
 
     def test_voltar_nos_limites_da_partida(self):
-        self.assertIn("erro", Partida("A", sempre_autorizar).voltar())
+        self.assertIn("erro", Partida("A").voltar())
         inicio = "1Q6/8/k7/8/8/2K5/8/8 w - - 0 1"
         with patch.dict(POSICOES, {"A": inicio}):
-            partida = Partida("A", sempre_autorizar)
+            partida = Partida("A")
         partida.jogar("c3b4")  # Afogamento: as pretas não respondem.
         self.assertEqual((partida.voltar()["desfeitos"], partida.board.fen()), (["c3b4"], inicio))
 
@@ -153,7 +173,7 @@ class Janela(unittest.TestCase):
     def test_fim_da_partida_chega_a_pagina_e_ao_agente(self):
         modelo = ModeloFalso([AIMessage("Empatou.")])
         with patch.dict(POSICOES, {"A": "1Q6/8/k7/8/8/2K5/8/8 w - - 0 1"}):
-            cliente = janela.criar_app(referencia, modelo, "A", sempre_autorizar).test_client()
+            cliente = janela.criar_app(referencia, modelo, "A").test_client()
         dados = cliente.post("/lance", json={"lance": "c3b4"}).json
         self.assertIn("afogamento", dados["fim"])
         self.assertEqual(dados["movimentos"], [])
@@ -169,7 +189,7 @@ class Janela(unittest.TestCase):
         self.assertIsNone(descrever_fim(chess.Board()))
 
     def test_erro_do_aluno_aparece_no_chat(self):
-        cliente = janela.criar_app(prototipo_aluno, None, "A", sempre_autorizar).test_client()
+        cliente = janela.criar_app(prototipo_aluno, None, "A").test_client()
         with self.assertLogs("visualizacao.janela", level="ERROR"):
             resposta = cliente.post("/chat", json={"mensagem": "Oi"})
         self.assertEqual(resposta.status_code, 500)

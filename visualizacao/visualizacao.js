@@ -6,6 +6,8 @@ const button = form.querySelector("button");
 let busy = false;
 let legal = {fen:null, movimentos:[]};
 let selected = null;
+let running = null;    // Rodada do agente em andamento.
+let stopping = false;
 
 function refreshBoard() {
   selected = null;
@@ -102,7 +104,7 @@ function showTest(message, test) {
 }
 
 async function playMove(move) {
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!stopping && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const displacements = move.torre ? [move, move.torre] : [move];
     const animations = displacements.map(({origem, destino}) => {
       const from = document.querySelector(`[data-square="${origem}"]`);
@@ -132,14 +134,14 @@ function undoMove(message, move) {
   message.append(line);
 }
 
-async function showRound(data) {
-  const message = appendMessage("agent", "");
-  for (const action of data.acoes) {
+async function showActions(message, actions) {
+  for (const action of actions) {
     if (action.tipo === "teste") {
       showTest(message, action);
       continue;
     }
-    await new Promise(resolve => setTimeout(resolve, 550));
+    // Depois de Parar, mostre de uma vez os lances que já aconteceram.
+    if (!stopping) await new Promise(resolve => setTimeout(resolve, 550));
     if (action.tipo === "volta") {
       undoMove(message, action);
     } else {
@@ -147,6 +149,21 @@ async function showRound(data) {
       moveLine(message, action, action.peca === action.peca.toUpperCase() ? "Lance das brancas" : "Resposta das pretas");
     }
   }
+}
+
+// Enquanto o agente trabalha, mostra cada ação assim que ela acontece.
+async function followAgent(message, progress) {
+  while (!progress.done) {
+    await new Promise(resolve => setTimeout(resolve, 600));
+    const response = await fetch("/andamento").catch(() => null);
+    if (progress.done || !response?.ok) continue;
+    const {acoes} = await response.json();
+    await showActions(message, acoes.slice(progress.shown));
+    progress.shown = acoes.length;
+  }
+}
+
+function showAnswer(message, data) {
   const explanation = document.createElement("p");
   explanation.className = "move-explanation";
   explanation.textContent = data.texto;
@@ -156,7 +173,11 @@ async function showRound(data) {
 }
 
 function updateInput() {
-  button.disabled = busy || !field.value.trim();
+  const canStop = running !== null && !field.value.trim();
+  button.disabled = stopping || (busy && running === null) || (!canStop && !field.value.trim());
+  button.classList.toggle("stop", canStop);
+  button.title = canStop ? "Parar o agente" : "Enviar (Enter)";
+  button.setAttribute("aria-label", canStop ? "Parar o agente" : "Enviar orientação");
   field.style.height = "auto";
   field.style.height = field.scrollHeight + "px";
 }
@@ -166,18 +187,26 @@ async function requestRound(waiting, url, body) {
   selected = null;
   updateInput();
   updateSquares();
+  const message = appendMessage("agent", "");
   const pending = appendMessage("status", waiting);
+  const progress = {shown:0, done:false};
+  const following = url === "/chat" ? followAgent(message, progress) : null;
   try {
     const response = await fetch(url, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const data = await response.json();
+    progress.done = true;
+    await following;
     if (!response.ok) throw new Error(data.detail || "Falha ao concluir a rodada.");
     pending.remove();
-    await showRound(data);
+    await showActions(message, data.acoes.slice(progress.shown));
+    showAnswer(message, data);
     legal = {fen:data.fen, movimentos:data.movimentos};
     return data;
   } catch (error) {
-    if (!pending.isConnected) document.querySelector("#messages").append(pending);
+    progress.done = true;
     pending.textContent = error.message;
+    // O agente pode ter jogado antes da falha: mostre o tabuleiro como ele ficou.
+    await loadBoard().catch(() => null);
     return null;
   } finally {
     busy = false;
@@ -202,16 +231,30 @@ window.addEventListener("resize",updateInput);
 field.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
-    if (!button.disabled) form.requestSubmit();
+    if (!button.disabled && field.value.trim()) form.requestSubmit();
   }
 });
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const message = field.value.trim();
+  if (running) {
+    // Sem texto, só para. Com texto, para e atende a mensagem nova.
+    if (stopping) return;
+    stopping = true;
+    updateInput();
+    document.querySelector("#messages .status:last-child").textContent = "Parando…";
+    await fetch("/parar", {method:"POST"});
+    await running;
+    stopping = false;
+    updateInput();
+  }
   if (!message || busy) return;
   appendMessage("user", message);
   field.value = "";
-  const data = await requestRound("Consultando o agente…", "/chat", {mensagem:message});
+  running = requestRound("O agente está trabalhando…", "/chat", {mensagem:message});
+  updateInput();
+  const data = await running;
+  running = null;
   if (!data && !field.value) field.value = message;
   updateInput();
   field.focus();

@@ -10,7 +10,7 @@ from langchain.tools import tool
 from langchain_openai import ChatOpenAI
 
 # TODO 2 · mensagens (parte 1): escreva as instruções do agente.
-# Quem ele é, como decide, quando pode jogar.
+# Quem ele é, como decide, quando pode jogar e quando deve continuar jogando.
 INSTRUCOES = """
 """
 
@@ -65,7 +65,7 @@ def executar_chamadas(resposta, ferramentas):
     raise NotImplementedError("TODO 6: complete executar_chamadas em prototipo_aluno.py.")
 
 
-def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
+def executar_ciclo(modelo, mensagens, ferramentas, max_passos=100):
     # TODO 7 · ciclo: junte tudo e repita até o modelo responder.
     # Use ligar_ferramentas uma vez. Depois, no máximo max_passos vezes:
     #   invoque o modelo ligado com mensagens e acrescente a resposta à lista;

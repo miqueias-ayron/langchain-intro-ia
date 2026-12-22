@@ -5,7 +5,7 @@ from openai import OpenAIError
 
 import prototipo_aluno
 from apoio.comparacao import comparar
-from apoio.conversa import carregar_modelo, confirmar_no_terminal, conversar
+from apoio.conversa import carregar_modelo, conversar
 from apoio.tabuleiro import POSICOES, Partida
 from apoio.verificacoes import VERIFICACOES, verificar
 from visualizacao.arvore import abrir_arvore
@@ -40,7 +40,7 @@ def main(agente):
         elif opcoes.janela:
             abrir_janela(agente, carregar_modelo(agente), opcoes.posicao)
         else:
-            partida = Partida(opcoes.posicao, confirmar_no_terminal, mostrar_passos=True)
+            partida = Partida(opcoes.posicao, mostrar_passos=True)
             conversar(agente, carregar_modelo(agente), partida)
     except (NotImplementedError, ValueError) as erro:
         raise SystemExit(str(erro))

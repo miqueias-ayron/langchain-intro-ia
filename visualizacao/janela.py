@@ -51,6 +51,25 @@ def descrever_teste(board, passo):
     return {"lance": descrever_movimento(board, lance), "alvo": passo["argumentos"]["casa_alvo"], "capturas": capturas}
 
 
+def descrever_acoes(inicio, passos):
+    """Refaz os passos do agente a partir de inicio e descreve cada um para a página."""
+    board = inicio.copy()
+    acoes = []
+    for passo in list(passos):
+        if "erro" in passo["resultado"]:
+            continue
+        if passo["ferramenta"] == "simular_lance":
+            acoes.append({"tipo": "teste", **descrever_teste(board, passo)})
+        elif passo["ferramenta"] == "jogar_lance":
+            acoes += descrever_jogadas(board, passo["resultado"]["lances"])
+        else:
+            desfeitos = passo["resultado"]["desfeitos"]
+            for _ in desfeitos:
+                board.pop()
+            acoes.append({"tipo": "volta", "desfeitos": desfeitos, "fen": board.fen()})
+    return acoes
+
+
 def relatar_lance_manual(lances):
     """Conta ao agente um lance feito no tabuleiro. Sem isso, ele só conheceria os lances que ele mesmo jogou."""
     texto = f"Joguei {lances[0]} pelas brancas, direto no tabuleiro."
@@ -72,13 +91,16 @@ def servir_arquivos(app):
         return send_from_directory(PASTA / "pecas", nome)
 
 
-def criar_app(agente, modelo, posicao, confirmar):
+def criar_app(agente, modelo, posicao):
     app = Flask(__name__, static_folder=None)
     estado = {}
 
     def comecar():
-        estado["partida"] = Partida(posicao, confirmar)
+        if "partida" in estado:
+            estado["partida"].interrompida = True  # Se o agente ainda joga a partida antiga, pare.
+        estado["partida"] = Partida(posicao)
         estado["historico"] = []
+        estado["inicio"] = estado["partida"].board.copy()  # Posição em que a mensagem atual chegou.
 
     comecar()
 
@@ -108,7 +130,7 @@ def criar_app(agente, modelo, posicao, confirmar):
     @app.post("/chat")
     def chat():
         partida = estado["partida"]
-        board = partida.board.copy()
+        estado["inicio"] = partida.board.copy()
         partida.passos = []
         try:
             texto, estado["historico"] = responder(
@@ -119,20 +141,17 @@ def criar_app(agente, modelo, posicao, confirmar):
             app.logger.exception("Erro no agente")
             return jsonify(detail=f"Erro no agente: {type(erro).__name__}: {erro}"), 500
 
-        acoes = []
-        for passo in partida.passos:
-            if "erro" in passo["resultado"]:
-                continue
-            if passo["ferramenta"] == "simular_lance":
-                acoes.append({"tipo": "teste", **descrever_teste(board, passo)})
-            elif passo["ferramenta"] == "jogar_lance":
-                acoes += descrever_jogadas(board, passo["resultado"]["lances"])
-            else:
-                desfeitos = passo["resultado"]["desfeitos"]
-                for _ in desfeitos:
-                    board.pop()
-                acoes.append({"tipo": "volta", "desfeitos": desfeitos, "fen": board.fen()})
-        return montar_resposta(acoes, texto.replace("**", ""))
+        return montar_resposta(descrever_acoes(estado["inicio"], partida.passos), texto.replace("**", ""))
+
+    @app.get("/andamento")
+    def andamento():
+        """O que o agente já fez na mensagem atual. A página consulta enquanto espera a resposta."""
+        return jsonify(acoes=descrever_acoes(estado["inicio"], estado["partida"].passos))
+
+    @app.post("/parar")
+    def parar():
+        estado["partida"].interrompida = True
+        return jsonify(ok=True)
 
     @app.post("/lance")
     def lance():
@@ -156,9 +175,6 @@ def mostrar(app, titulo):
 
 
 def abrir_janela(agente, modelo, posicao):
-    import webview
-
-    def confirmar(lance):
-        return webview.windows[0].create_confirmation_dialog("Autorizar o lance", f"O agente quer jogar {lance}. Autoriza?")
-
-    mostrar(criar_app(agente, modelo, posicao, confirmar), "Xadrez")
+    app = criar_app(agente, modelo, posicao)
+    mostrar(app, "Xadrez")
+    app.test_client().post("/parar")  # Sem isso, o agente continuaria a partida com a janela fechada.

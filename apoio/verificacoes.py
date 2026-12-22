@@ -39,10 +39,6 @@ def pedido(nome, argumentos, identificador):
     return {"name": nome, "args": argumentos, "id": identificador}
 
 
-def sempre_autorizar(lance):
-    return True
-
-
 def conferir(condicao, orientacao):
     if not condicao:
         raise ValueError(f"Revise o {orientacao}")
@@ -90,7 +86,7 @@ def verificar_mensagens(agente):
 
 
 def verificar_simular(agente):
-    partida = Partida("A", sempre_autorizar)
+    partida = Partida("A")
     inicio = partida.board.fen()
     simular_lance = agente.criar_ferramentas(partida.simular, partida.jogar, partida.voltar)[0]
     conferir(isinstance(simular_lance, BaseTool), "TODO 3: ponha @tool e uma docstring em simular_lance.")
@@ -101,17 +97,17 @@ def verificar_simular(agente):
 
 
 def verificar_jogar(agente):
-    partida = Partida("A", sempre_autorizar)
+    partida = Partida("A")
     jogar_lance = agente.criar_ferramentas(partida.simular, partida.jogar, partida.voltar)[1]
     conferir(isinstance(jogar_lance, BaseTool), "TODO 4: ponha @tool e uma docstring em jogar_lance.")
     resultado = jogar_lance.invoke({"lance": "c3b4"})
-    conferir(resultado == {"lances": ["c3b4", "c5b4"], "fen": partida.board.fen()},
+    conferir(resultado == {"lances": ["c3b4", "c5b4"], "posicao": partida.descrever()},
              "TODO 4: devolva o resultado de jogar(lance).")
     mostrar_ferramenta(jogar_lance)
 
 
 def verificar_ligar(agente):
-    partida = Partida("A", sempre_autorizar)
+    partida = Partida("A")
     ferramentas = montar_ferramentas(agente, partida)
     modelo = ModeloFalso([AIMessage("", tool_calls=[pedido("simular_lance", TESTAR_TORRE, "id-1")])])
     ligado = agente.ligar_ferramentas(modelo, ferramentas)
@@ -122,7 +118,7 @@ def verificar_ligar(agente):
 
 
 def verificar_observar(agente):
-    partida = Partida("A", sempre_autorizar)
+    partida = Partida("A")
     ferramentas = montar_ferramentas(agente, partida)
     resposta = AIMessage("", tool_calls=[
         pedido("simular_lance", TESTAR_TORRE, "id-1"),
@@ -141,7 +137,7 @@ def verificar_observar(agente):
 
 
 def rodar_ciclo(agente, respostas, max_passos=8):
-    partida = Partida("A", sempre_autorizar)
+    partida = Partida("A")
     ferramentas = montar_ferramentas(agente, partida)
     modelo = ModeloFalso(respostas)
     mensagens = [SystemMessage("Teste."), HumanMessage("Teste.")]
@@ -174,7 +170,7 @@ def verificar_ciclo(agente):
 
 
 def verificar_voltar(agente):
-    partida = Partida("A", sempre_autorizar)
+    partida = Partida("A")
     inicio = partida.board.fen()
     ferramentas = montar_ferramentas(agente, partida)
     conferir(len(ferramentas) == 3, "desafio: crie voltar_lance e inclua no return de criar_ferramentas.")

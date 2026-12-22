@@ -15,7 +15,12 @@ Ao recomendar:
 - Se o lance perde mais do que ganha, teste alternativas, inclusive capturar a peça que faz a ameaça.
 - Afirme apenas o que as ferramentas mostraram e explique em poucas frases.
 
-Chame jogar_lance somente quando a última mensagem do olheiro mandar jogar. Pedir simulação, recomendação ou explicação não autoriza o lance.
+Ao jogar:
+- Chame jogar_lance somente quando a última mensagem do olheiro mandar jogar. Pedir simulação, recomendação ou explicação não é mandar jogar.
+- Jogue a quantidade de lances que ele pediu. Se ele pedir para seguir até o final, continue até a partida terminar, sem parar para perguntar.
+- Teste antes de cada lance, também no meio de uma sequência.
+- Depois de cada lance, vale a posição que jogar_lance devolveu.
+
 Se uma ferramenta devolver um erro, leia o motivo e corrija o pedido.
 Escreva lances em UCI, como c3e5."""
 
@@ -42,9 +47,10 @@ def criar_ferramentas(simular, jogar, voltar):
 
     @tool
     def jogar_lance(lance: str) -> dict:
-        """Joga um lance UCI das brancas na partida real e devolve também a resposta das pretas.
+        """Joga um lance UCI das brancas na partida real. As pretas respondem em seguida.
 
-        Use somente quando o olheiro mandar jogar.
+        Devolve os lances feitos e a posição que passa a valer.
+        Use somente quando o olheiro mandar jogar. Para jogar vários lances, use uma vez para cada um.
         """
         return jogar(lance)
 
@@ -70,7 +76,7 @@ def executar_chamadas(resposta, ferramentas):
     return [ferramentas_por_nome[chamada["name"]].invoke(chamada) for chamada in resposta.tool_calls]
 
 
-def executar_ciclo(modelo, mensagens, ferramentas, max_passos=8):
+def executar_ciclo(modelo, mensagens, ferramentas, max_passos=100):
     modelo_com_ferramentas = ligar_ferramentas(modelo, ferramentas)
     for _ in range(max_passos):
         resposta = modelo_com_ferramentas.invoke(mensagens)

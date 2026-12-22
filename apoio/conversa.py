@@ -3,10 +3,11 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import BaseTool
 from openai import OpenAIError
 
-from apoio.tabuleiro import descrever_fim
+from apoio.tabuleiro import Interrompido, descrever_fim
 
 MODELO_PADRAO = "gpt-6-luna"
 
@@ -39,23 +40,23 @@ def montar_ferramentas(agente, partida):
 
 def responder(agente, modelo, partida, historico, mensagem):
     """Passa uma mensagem do olheiro pelo ciclo do agente. Devolve a resposta e o novo histórico."""
-    partida.ja_jogou = False
+    partida.interrompida = False
     ferramentas = montar_ferramentas(agente, partida)
     mensagens = agente.montar_mensagens(partida.descrever(), historico, mensagem)
-    resposta = agente.executar_ciclo(modelo, mensagens, ferramentas)
+    try:
+        resposta = agente.executar_ciclo(modelo, mensagens, ferramentas)
+    except (Interrompido, KeyboardInterrupt):
+        # O modelo pode ter feito um pedido que ficou sem observação. Guarde só um resumo do que houve.
+        resposta = "Parei porque você interrompeu. A partida continua da posição atual."
+        return resposta, historico + [HumanMessage(mensagem), AIMessage(resposta)]
     # A mensagem de sistema fica fora do histórico porque a posição muda a cada lance.
     return resposta, mensagens[1:]
-
-
-def confirmar_no_terminal(lance):
-    resposta = input(f"  O agente quer jogar {lance}. Autoriza? [s/N] ")
-    return resposta.strip().lower() in ["s", "sim"]
 
 
 def conversar(agente, modelo, partida):
     historico = []
     partida.desenhar()
-    print("Escreva ao agente. Maiúsculas são as brancas. Para sair, digite sair.")
+    print("Escreva ao agente. Maiúsculas são as brancas. Ctrl+C interrompe o agente. Para sair, digite sair.")
     while not partida.board.is_game_over():
         mensagem = input("\nvocê> ").strip()
         if mensagem.lower() == "sair":

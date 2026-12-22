@@ -6,13 +6,9 @@ from apoio.conversa import carregar_modelo, responder
 from apoio.tabuleiro import POSICOES, Partida, buscar_com_minmax, descrever_busca
 
 
-def sempre_autorizar(lance):
-    return True
-
-
 def decidir_com_react(agente, modelo, posicao, pedido):
-    """O agente escolhe e joga em uma partida nova. O lance jogado é a decisão dele."""
-    partida = Partida(posicao, sempre_autorizar)
+    """O agente escolhe e joga em uma partida nova. O primeiro lance jogado é a decisão dele."""
+    partida = Partida(posicao)
     _, historico = responder(agente, modelo, partida, [], f"{pedido} Escolha o lance e jogue agora.")
     lance = None
     testados = []
@@ -21,7 +17,7 @@ def decidir_com_react(agente, modelo, posicao, pedido):
             continue
         if passo["ferramenta"] == "simular_lance":
             testados.append(passo["argumentos"]["lance"])
-        elif passo["ferramenta"] == "jogar_lance":
+        elif passo["ferramenta"] == "jogar_lance" and lance is None:
             lance = passo["argumentos"]["lance"]
     consultas = [mensagem for mensagem in historico if isinstance(mensagem, AIMessage)]
     return {"lance": lance, "testados": testados, "consultas": len(consultas)}

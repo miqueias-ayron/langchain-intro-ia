@@ -81,18 +81,22 @@ def descrever_fim(board):
     return "Empate por repetição ou por excesso de lances sem captura."
 
 
+class Interrompido(Exception):
+    """O olheiro mandou parar enquanto o agente trabalhava."""
+
+
 class Partida:
     """Guarda a partida real. simular, jogar e voltar são as operações que viram ferramentas."""
 
-    def __init__(self, posicao, confirmar, mostrar_passos=False):
+    def __init__(self, posicao, mostrar_passos=False):
         self.board = chess.Board(POSICOES[posicao])
-        self.confirmar = confirmar
         self.mostrar_passos = mostrar_passos
         self.passos = []
-        self.ja_jogou = False  # Vale um lance por mensagem do olheiro.
+        self.interrompida = False
 
     def simular(self, lance, casa_alvo):
         """Testa um lance em uma cópia e lista as capturas das pretas em casa_alvo."""
+        self.conferir_interrupcao()
         movimento = self.procurar_lance(lance)
         if movimento is None:
             resultado = {"erro": f"{lance} não é um lance legal das brancas nesta posição."}
@@ -109,22 +113,15 @@ class Partida:
         return resultado
 
     def jogar(self, lance):
-        """Joga na partida real, depois da confirmação do olheiro, e deixa as pretas responderem."""
+        """Joga na partida real e deixa as pretas responderem. Devolve a posição que passa a valer."""
+        self.conferir_interrupcao()
         movimento = self.procurar_lance(lance)
         busca = None
-        if self.ja_jogou:
-            resultado = {"erro": "Já houve um lance nesta mensagem. Espere o olheiro."}
-        elif movimento is None:
+        if movimento is None:
             resultado = {"erro": f"{lance} não é um lance legal das brancas nesta posição."}
-        elif not self.confirmar(lance):
-            resultado = {"erro": "O olheiro não autorizou o lance."}
         else:
-            self.ja_jogou = True
             lances, busca = self.mover(movimento)
-            resultado = {"lances": lances, "fen": self.board.fen()}
-            fim = descrever_fim(self.board)
-            if fim:
-                resultado["fim"] = fim
+            resultado = {"lances": lances, "posicao": self.descrever()}
         self.registrar("jogar_lance", {"lance": lance}, resultado)
         if busca is not None and self.mostrar_passos:
             print(f"  MinMax      pretas: {descrever_busca(busca)}")
@@ -132,17 +129,21 @@ class Partida:
 
     def mover(self, movimento):
         """Aplica um lance das brancas e a resposta das pretas, se a partida continuar."""
-        self.board.push(movimento)
+        # A busca usa uma cópia: se for interrompida, a partida não fica no meio da jogada.
+        copia = self.board.copy()
+        copia.push(movimento)
         lances = [movimento.uci()]
-        if self.board.is_game_over():
-            return lances, None
-        busca = buscar_com_minmax(self.board)
-        self.board.push_uci(busca["lance"])
-        lances.append(busca["lance"])
+        busca = None
+        if not copia.is_game_over():
+            busca = buscar_com_minmax(copia)
+            lances.append(busca["lance"])
+        for lance in lances:
+            self.board.push_uci(lance)
         return lances, busca
 
     def voltar(self):
         """Desfaz o último lance das brancas e a resposta das pretas, se houve."""
+        self.conferir_interrupcao()
         if self.board.move_stack:
             desfeitos = [self.board.pop().uci()]
             if self.board.turn == chess.BLACK:  # Saiu a resposta das pretas. Falta o lance das brancas.
@@ -152,6 +153,10 @@ class Partida:
             resultado = {"erro": "Ainda não há lance para voltar."}
         self.registrar("voltar_lance", {}, resultado)
         return resultado
+
+    def conferir_interrupcao(self):
+        if self.interrompida:
+            raise Interrompido
 
     def procurar_lance(self, lance):
         for movimento in self.board.legal_moves:
