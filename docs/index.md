@@ -683,18 +683,39 @@ Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora 
 
 ## Compare com a busca {#busca}
 
-O MinMax também joga xadrez, mas decide de outro jeito. Este comando põe os dois no lugar das brancas. Na aula, o monitor projeta o resultado.
+O MinMax também joga xadrez, mas decide de outro jeito. Coloque-o no lugar do seu agente, nas mesmas posições, e veja se os dois chegam aos mesmos lances.
+
+### Preveja
+
+Com profundidade 1, o MinMax olha só os lances das brancas. Com profundidade 2, olha também as respostas das pretas. Que lance ele joga em A com cada profundidade? E em B? Anote antes de rodar. Nas linhas do seu agente, copie os lances do experimento:
+
+| Quem joga de brancas | Previsão em A | Lance em A | Previsão em B | Lance em B |
+| --- | --- | --- | --- | --- |
+| MinMax, profundidade 1 |  |  |  |  |
+| MinMax, profundidade 2 |  |  |  |  |
+| Meu agente, sem dica | já anotada |  | já anotada |  |
+| Meu agente, com dica | já anotada |  | já anotada |  |
+
+### Rode e compare
+
+Com `--repeticoes 0`, o comando roda só o MinMax, sem consultar a OpenAI:
 
 ``` sh title="Terminal"
-uv run --locked prototipo.py --comparar
+uv run --locked prototipo.py --comparar --repeticoes 0
 ```
 
-``` text title="A parte do MinMax"
-  A  c3e5 · 30 estados gerados · profundidade 1 · saldo previsto das brancas +7
-  A  c3b4 · 562 estados gerados · profundidade 2 · saldo previsto das brancas +2
-  B  c3e5 · 31 estados gerados · profundidade 1 · saldo previsto das brancas +7
-  B  c3e5 · 538 estados gerados · profundidade 2 · saldo previsto das brancas +4
-```
+??? example "Veja o resultado, depois de prever"
+
+    ``` text title="MinMax no lugar das brancas"
+      A  c3e5 · 30 estados gerados · profundidade 1 · saldo previsto das brancas +7
+      A  c3b4 · 562 estados gerados · profundidade 2 · saldo previsto das brancas +2
+      B  c3e5 · 31 estados gerados · profundidade 1 · saldo previsto das brancas +7
+      B  c3e5 · 538 estados gerados · profundidade 2 · saldo previsto das brancas +4
+    ```
+
+    Em A, com profundidade 1, o MinMax também cai na armadilha: vê a torre e não vê a resposta das pretas. Seu agente descobre a mesma coisa quando testa o lance e olha a casa da dama.
+
+Compare também o caminho. O MinMax gerou centenas de estados. Quantos lances o seu agente testou no chat?
 
 |  | MinMax | Agente ReAct |
 | --- | --- | --- |
@@ -702,6 +723,10 @@ uv run --locked prototipo.py --comparar
 | O que explora | Todos os lances até a profundidade | Os lances que decidir testar |
 | O que recebe | O tabuleiro | O tabuleiro e um pedido em português |
 | Garantia | O melhor lance dentro da profundidade e da avaliação | Nenhuma: pode deixar de testar |
+
+!!! question "Você sabe explicar?"
+
+    Quando os dois jogam o mesmo lance, chegaram a ele pelo mesmo motivo?
 
 Um não substitui o outro. Com regras e objetivo bem definidos, a busca é a escolha natural. O agente ajuda quando o pedido vem em linguagem comum ou o objetivo é vago.
 
@@ -766,7 +791,7 @@ A ferramenta só desfaz uma jogada por vez: o lance das brancas e a resposta das
 
 1. O link do seu fork, com `prototipo_aluno.py` completo e as sete verificações em OK. Confira se a chave não está em nenhum arquivo enviado.
 2. As conversas em A e B, com e sem dica, e uma em que você interveio no tabuleiro.
-3. A tabela do experimento preenchida.
+3. A tabela do experimento e a da comparação com o MinMax, preenchidas.
 4. Um parágrafo para cada pergunta:
 
     * O que você mudou nas instruções ou nas docstrings, e que efeito isso teve? Se não mudou nada, que regra fez diferença?

@@ -76,7 +76,11 @@ Dois cuidados:
 
 ## Comparação com a busca
 
-`uv run --locked solucao.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas. No roteiro, quem projeta é você: isso economiza tempo e consultas.
+`uv run --locked solucao.py --comparar` põe os dois no lugar das brancas. A parte do MinMax funciona sem chave. Com três repetições, são seis decisões do ReAct, cada uma com algumas consultas pagas.
+
+O aluno roda a versão com `--repeticoes 0`, que mostra só o MinMax e não faz consultas. Primeiro ele prevê os lances, depois os coloca em uma tabela ao lado dos lances do próprio agente. Cobre a previsão antes do resultado: a surpresa de ver o MinMax cair na armadilha em A, com profundidade 1, é o melhor momento da comparação. Se o agente do aluno também jogou `c3e5` em A, pergunte: “Os dois erraram pelo mesmo motivo?”.
+
+Se quiser mostrar como o ReAct varia, projete o comando completo.
 
 | | MinMax | ReAct |
 |---|---|---|

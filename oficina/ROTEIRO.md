@@ -298,19 +298,30 @@ Mude **uma coisa por vez**, anote o que mudou e rode A e B de novo. Uma melhora 
 
 ## Compare com a busca e entregue · 107–120 min
 
-**Por quê:** o MinMax também joga xadrez, mas decide de outro jeito. O monitor projeta os dois no lugar das brancas, nas mesmas posições:
+**Por quê:** o MinMax também joga xadrez, mas decide de outro jeito. Coloque-o no lugar do seu agente, nas mesmas posições.
+
+**Preveja.** Com profundidade 1, ele olha só os lances das brancas. Com 2, olha também as respostas das pretas. Que lance ele joga em A com cada profundidade? E em B? Anote antes de rodar, e copie do experimento os lances do seu agente:
+
+| Quem joga de brancas | Previsão em A | Lance em A | Previsão em B | Lance em B |
+| --- | --- | --- | --- | --- |
+| MinMax, profundidade 1 |  |  |  |  |
+| MinMax, profundidade 2 |  |  |  |  |
+| Meu agente, sem dica | já anotada |  | já anotada |  |
+| Meu agente, com dica | já anotada |  | já anotada |  |
+
+**Rode e compare.** Com `--repeticoes 0`, o comando roda só o MinMax, sem consultar a OpenAI:
 
 ```sh
-uv run --locked prototipo.py --comparar
+uv run --locked prototipo.py --comparar --repeticoes 0
 ```
 
-`simular_lance` gera **um** sucessor, o que o modelo escolheu. O MinMax gera **todos**, até a profundidade definida.
+`simular_lance` gera **um** sucessor, o que o modelo escolheu. O MinMax gera **todos**, até a profundidade definida. Quando os dois jogam o mesmo lance, chegaram a ele pelo mesmo motivo?
 
 **Entregue:**
 
 1. o link do seu fork, com `prototipo_aluno.py` completo e as sete verificações em `OK`;
 2. as conversas em A e B, com e sem dica, e uma em que você interveio no tabuleiro;
-3. a tabela preenchida;
+3. a tabela do experimento e a da comparação com o MinMax, preenchidas;
 4. respostas curtas, de um parágrafo cada:
    - O que você mudou nas instruções ou nas docstrings, e que efeito isso teve? Se não mudou nada, que regra fez diferença?
    - Que observação fez o agente agir de forma diferente em A e em B?
