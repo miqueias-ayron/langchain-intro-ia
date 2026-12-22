@@ -65,7 +65,14 @@ Isso rende uma boa discussão sobre memória. Em um teste em que os lances manua
 
 É para quem terminar antes. O aluno cria uma terceira ferramenta, e o resto do código dele não muda: `bind_tools`, a execução e o ciclo aceitam qualquer lista. Sem o desafio, o agente explica que não consegue voltar lances, e isso está certo.
 
-Não há confirmação, de propósito: quem decide é o agente, orientado pela docstring. Em um teste com a solução, ele usou a ferramenta nos 6 pedidos para voltar, inclusive “me arrependi do último lance”, e não a usou em 2 perguntas comuns. “Voltar dois lances” é ambíguo: ele pode desfazer uma jogada completa, das brancas e das pretas, ou duas.
+Não há confirmação, de propósito: quem decide é o agente, orientado pela docstring. Em um teste com a solução, ele usou a ferramenta nos 6 pedidos para voltar, inclusive “me arrependi do último lance”, e não a usou em 2 perguntas comuns.
+
+Cada uso desfaz uma jogada: o lance das brancas e a resposta das pretas. Para voltar mais, o agente repete a ferramenta, e ninguém programou essa repetição. É um bom exemplo do ciclo ReAct. Com três jogadas feitas, ele voltou duas nos 6 pedidos de “duas jogadas” ou “dois lances” e chegou ao início nos 2 pedidos de “volte ao início da partida”.
+
+Dois cuidados:
+
+- “Dois lances” é ambíguo no xadrez: pode ser um de cada lado. “Duas jogadas” evita a dúvida.
+- O ciclo para depois de 8 consultas ao modelo (`max_passos=8`). Em uma partida longa, voltar ao início pode exigir mais de uma mensagem.
 
 ## Comparação com a busca
 

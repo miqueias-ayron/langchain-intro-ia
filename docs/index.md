@@ -750,7 +750,15 @@ Depois, abra a janela na posição A, capture a torre com o bispo no tabuleiro e
 
 Tente também pedidos menos diretos, como “me arrependi”, e perguntas que não pedem volta, como “esse lance foi bom?”. O agente decide sozinho se usa a ferramenta. Não há confirmação aqui, então a sua docstring é o que orienta essa decisão.
 
+Por fim, faça três jogadas no tabuleiro e peça:
+
+> Volte duas jogadas.
+
+A ferramenta só desfaz uma jogada por vez: o lance das brancas e a resposta das pretas. Para voltar duas, o agente precisa decidir usá-la de novo. É o ciclo do passo 7 em ação, e `max_passos` limita quantas consultas ele pode fazer em uma mensagem.
+
 !!! question "Você sabe explicar?"
+
+    Onde está escrito que a ferramenta deve ser usada duas vezes: no seu código, na docstring ou na decisão do modelo?
 
     Um botão voltaria o lance sempre que alguém clicasse. O que você ganha e o que perde ao deixar o agente decidir?
 

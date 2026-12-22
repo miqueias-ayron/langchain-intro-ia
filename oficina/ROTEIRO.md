@@ -331,4 +331,6 @@ Para saber mais: [ChatOpenAI](https://docs.langchain.com/oss/python/integrations
 
 > Volte esse lance: perdi a dama. O que você recomenda no lugar? Não jogue.
 
+Depois, faça três jogadas no tabuleiro e peça “Volte duas jogadas”. A ferramenta desfaz uma por vez, o lance das brancas e a resposta das pretas, então é o agente que decide repeti-la, dentro do limite de `max_passos`.
+
 O agente decide sozinho se usa a ferramenta, sem confirmação. O que você ganharia e perderia se fosse um botão?
