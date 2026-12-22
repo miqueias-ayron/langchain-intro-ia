@@ -729,7 +729,7 @@ uv run --locked prototipo.py --arvore --posicao A
 
 <figure>
 <img alt="Janela da árvore do MinMax na posição A, com profundidade 2. O lance c3 captura e5 está aberto, com saldo que passa de mais 7 para menos 2, e o tabuleiro mostra a resposta b4 captura d2." height="1020" loading="lazy" src="imagens/arvore.png" width="1650"/>
-<figcaption>Cada quadradinho é um estado gerado. Os amarelos são o lance aberto e as respostas das pretas a ele.</figcaption>
+<figcaption>Cada quadradinho é uma posição que o MinMax gerou: os beges vêm de lances das brancas e os cinzas, de respostas das pretas. Os amarelos são o lance aberto e as respostas a ele, e o branco é a posição que está no tabuleiro. Clique em qualquer um para vê-la.</figcaption>
 </figure>
 
 Compare com o chat do seu agente. O MinMax abriu todos os lances. Quantos o seu agente testou, e como ele escolheu quais testar?

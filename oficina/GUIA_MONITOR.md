@@ -80,7 +80,7 @@ Dois cuidados:
 
 O aluno roda a versão com `--repeticoes 0`, que mostra só o MinMax e não faz consultas. Primeiro ele prevê os lances, depois os coloca em uma tabela ao lado dos lances do próprio agente. Cobre a previsão antes do resultado: a surpresa de ver o MinMax cair na armadilha em A, com profundidade 1, é o melhor momento da comparação. Se o agente do aluno também jogou `c3e5` em A, pergunte: “Os dois erraram pelo mesmo motivo?”.
 
-Depois da previsão, o aluno abre a árvore com `uv run --locked prototipo.py --arvore --posicao A`. Ela lista os lances das brancas e as respostas das pretas, e mostra a posição de cada um. Em A, `c3e5` lidera com +7 na profundidade 1 e cai para −2 na profundidade 2, por causa de `b4d2`. Peça que o aluno encontre essa resposta sozinho. A árvore usa os mesmos estados da busca, e um teste confere que a contagem, o saldo e o lance escolhido são os da biblioteca. Quando há empate no saldo, vale a escolha da biblioteca.
+Depois da previsão, o aluno abre a árvore com `uv run --locked prototipo.py --arvore --posicao A`. Ela lista os lances das brancas e as respostas das pretas, e mostra a posição de cada um. Em A, `c3e5` lidera com +7 na profundidade 1 e cai para −2 na profundidade 2, por causa de `b4d2`. Peça que o aluno encontre essa resposta sozinho. No topo, cada quadradinho é uma posição gerada, e clicar nele mostra a posição no tabuleiro. São 30 na profundidade 1 e 562 na 2: é o tamanho da busca para escolher um único lance. A árvore usa os mesmos estados da busca, e um teste confere que a contagem, o saldo e o lance escolhido são os da biblioteca. Quando há empate no saldo, vale a escolha da biblioteca.
 
 Se quiser mostrar como o ReAct varia, projete o comando completo.
 
